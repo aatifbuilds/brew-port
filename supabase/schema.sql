@@ -628,11 +628,45 @@ end $$;
 revoke execute on function public.delete_me() from public, anon;
 grant execute on function public.delete_me() to authenticated;
 
+-- ---------- Bill splitting: "I had some" on a shared dish (6 Dec) ----------
+-- A line's cost splits evenly among the person who ordered it and everyone who shared it.
+create table if not exists public.line_shares (
+  line_id uuid not null references public.order_lines(id) on delete cascade,
+  member_id uuid not null references public.night_members(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (line_id, member_id)
+);
+alter table public.line_shares enable row level security;
+drop policy if exists read_shares on public.line_shares;
+create policy read_shares on public.line_shares for select to authenticated
+  using (exists (select 1 from order_lines l where l.id = line_id and can_see_booking(l.booking_id)));
+grant select on public.line_shares to authenticated;
+
+-- Each person adds or removes only themselves; nobody can put a share on someone else.
+create or replace function public.share_line(p_line uuid, p_on boolean)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_night uuid; v_owner uuid; v_me uuid;
+begin
+  select b.night_id, l.member_id into v_night, v_owner
+    from order_lines l join bookings b on b.id = l.booking_id where l.id = p_line;
+  if v_night is null then raise exception 'item not found'; end if;
+  v_me := my_member(v_night);
+  if v_me is null then raise exception 'only the crew can share this'; end if;
+  if v_me = v_owner then raise exception 'you ordered this one'; end if;
+  if p_on then
+    insert into line_shares (line_id, member_id) values (p_line, v_me) on conflict do nothing;
+  else
+    delete from line_shares where line_id = p_line and member_id = v_me;
+  end if;
+end $$;
+revoke execute on function public.share_line(uuid, boolean) from public, anon;
+grant execute on function public.share_line(uuid, boolean) to authenticated;
+
 -- ---------- Realtime ----------
 do $$
 declare t text;
 begin
-  foreach t in array array['nights','night_members','votes','bookings','order_lines','stamps','table_calls','events','event_rsvps'] loop
+  foreach t in array array['nights','night_members','votes','bookings','order_lines','stamps','table_calls','events','event_rsvps','line_shares'] loop
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table public.%I', t);
     end if;

@@ -107,6 +107,18 @@ await as(F, `select add_order($1,'copperline-b1',1)`, [booking])
 const line = (await as(F, `select id, status, round from order_lines where booking_id = $1 and item_id = 'copperline-b1'`, [booking])).rows[0]
 ok(line.status === 'sent' && line.round >= 1, 'an order at the table goes straight to the bar')
 ok(await fails(F, `update order_lines set status = 'served' where id = $1`, [line.id]), 'a guest cannot mark their own order served')
+
+// bill splitting: "I had some"
+await as(H, `select share_line($1, true)`, [line.id])
+await as(H, `select share_line($1, true)`, [line.id]) // twice keeps one share
+ok((await as(F, `select count(*)::int n from line_shares where line_id = $1`, [line.id])).rows[0].n === 1, 'a crew member can share a dish (and only once)')
+ok(await fails(F, `select share_line($1, true)`, [line.id]), 'you cannot share your own order')
+ok(await fails(X, `select share_line($1, true)`, [line.id]), 'a stranger cannot share a dish')
+ok(await fails(X, `select count(*) from line_shares`) || (await as(X, `select count(*)::int n from line_shares`)).rows[0].n === 0, 'strangers cannot see shares')
+ok(await fails(H, `insert into line_shares (line_id, member_id) select $1, id from night_members where user_id = $2`, [line.id, F]), 'nobody writes shares directly (cannot add someone else)')
+await as(H, `select share_line($1, false)`, [line.id])
+ok((await as(F, `select count(*)::int n from line_shares where line_id = $1`, [line.id])).rows[0].n === 0, 'unsharing removes only your share')
+await as(H, `select share_line($1, true)`, [line.id])
 const b1 = '99999999-0000-0000-0000-000000000001'
 await as(F, `select add_order($1,'copperline-b4',1,$2)`, [booking, b1])
 await as(F, `select add_order($1,'copperline-b5',1,$2)`, [booking, b1])
