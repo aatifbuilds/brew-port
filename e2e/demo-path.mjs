@@ -178,7 +178,7 @@ try {
   pass('staff serves an item; a stamp lands on BOTH phones live')
 
   await host.getByRole('link', { name: 'Open my passport' }).click()
-  await host.getByRole('heading', { name: "Asha's passport" }).waitFor()
+  await host.getByRole('heading', { name: /visits?, \d+ brewer/ }).waitFor()
   await host.getByRole('img', { name: /Copperline Brewing stamp/ }).waitFor()
   await shot(host, '12-passport')
   pass('passport shows the Copperline stamp, tier and next pick')
@@ -191,7 +191,7 @@ try {
   // Book a table straight from a brewery page (no vote)
   await host.goto(BASE + '#/b/copperline')
   await host.getByRole('link', { name: 'Book a table' }).click()
-  await host.getByRole('button', { name: 'Continue to booking' }).click()
+  await host.getByRole('button', { name: 'Hold the table' }).click()
   await host.getByRole('heading', { name: 'Book the table' }).waitFor({ timeout: 15000 })
   await host.getByRole('button', { name: 'Request the table' }).click()
   await host.getByLabel('Table pass').waitFor()

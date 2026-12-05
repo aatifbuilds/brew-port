@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CountUp, Label, Meta, NoSplit } from '../components/craft'
 import { Screen, TopBar } from '../components/Shell'
@@ -75,14 +75,6 @@ export function PlanNew() {
     return (pre ? [pre, ...ids.filter((i) => i !== pre)] : ids).slice(0, 3)
   })
   const [busy, setBusy] = useState(false)
-  // Bring the chosen date and time into view (8:30 PM starts off-screen at 330px).
-  const whenRef = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    whenRef.current?.querySelectorAll<HTMLElement>('.chiprow').forEach((row) => {
-      const on = row.querySelector<HTMLElement>('[aria-pressed="true"]')
-      if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2
-    })
-  }, [])
   const [err, setErr] = useState<string | null>(null)
 
   function toggle(id: string) {
@@ -100,23 +92,34 @@ export function PlanNew() {
   return (
     <Screen>
       <TopBar right={<Link to="/plan" className="linkbtn">Cancel</Link>} />
-      <h1>{bookOnly ? `Book ${brewery(pre)?.name ?? 'a table'}` : 'New night'}</h1>
+      {bookOnly
+        ? <div className="stack" style={{ gap: 6 }}><h1>Book a table</h1><p className="lead">{brewery(pre)?.name} · {brewery(pre)?.area}</p></div>
+        : <h1>New night</h1>}
       <div className="field">
         <label htmlFor="t">Name the night</label>
         <input id="t" className="input" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
       </div>
-      <div className="field" ref={whenRef}>
-        <span className="flabel">When</span>
-        <div className="chiprow" role="group" aria-label="Date">
-          {days.map((d, i) => <button key={i} className="chip" aria-pressed={date === iso(d)} onClick={() => setDate(iso(d))}>{i === 0 ? 'Tonight' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' })}</button>)}
-        </div>
-        <div className="chiprow" role="group" aria-label="Time">
-          {['7:00 PM', '7:30 PM', '8:00 PM', '8:30 PM', '9:00 PM', '9:30 PM'].map((s) => <button key={s} className="chip" aria-pressed={slot === s} onClick={() => setSlot(s)}>{s}</button>)}
+      <div className="field">
+        <span className="flabel" id="day-l">Day</span>
+        <div className="daygrid" role="group" aria-labelledby="day-l">
+          {days.slice(0, 5).map((d, i) => (
+            <button key={i} className="daytile" aria-pressed={date === iso(d)} onClick={() => setDate(iso(d))}
+              aria-label={d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}>
+              <span className="dow">{i === 0 ? 'Today' : d.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
+              <span className="dn">{d.getDate()}</span>
+            </button>
+          ))}
         </div>
       </div>
       <div className="field">
-        <span className="flabel">How many of you</span>
-        <div className="size-stepper">
+        <div className="between"><span className="flabel" id="time-l">Time</span>{bookOnly && brewery(pre)?.tonight && <span className="small hint-amber">{brewery(pre)?.tonight}</span>}</div>
+        <div className="timegrid" role="group" aria-labelledby="time-l">
+          {['7:00 PM', '7:30 PM', '8:00 PM', '8:30 PM', '9:00 PM', '9:30 PM'].map((s) => <button key={s} className="chip" aria-pressed={slot === s} onClick={() => setSlot(s)}>{s}</button>)}
+        </div>
+      </div>
+      <div className="people-row">
+        <div><strong>People</strong><p className="muted small">Your crew, you included</p></div>
+        <div className="stepper" role="group" aria-label="How many of you">
           <button className="add" onClick={() => setSize(Math.max(2, size - 1))} disabled={size <= 2} aria-label="Fewer people">−</button>
           <strong className="size-count" aria-live="polite"><CountUp value={size} /></strong>
           <button className="add" onClick={() => setSize(Math.min(30, size + 1))} disabled={size >= 30} aria-label="More people">+</button>
@@ -140,7 +143,7 @@ export function PlanNew() {
       </section>}
       {err && <p className="error" role="alert">{err}</p>}
       <button disabled={busy || picks.length === 0} onClick={create} className="btn btn-primary btn-block sticky-cta">
-        {busy ? <><span className="spin" aria-hidden="true" />Creating…</> : bookOnly ? 'Continue to booking' : 'Start the vote'}
+        {busy ? <><span className="spin" aria-hidden="true" />Creating…</> : bookOnly ? 'Hold the table' : 'Start the vote'}
       </button>
     </Screen>
   )

@@ -30,7 +30,7 @@ function Gate() {
   if (!ready) return <div className="app"><Spinner /></div>
   if (error) return (
     <div className="app"><main className="screen">
-      <h1>Can't reach Brew Port</h1>
+      <h1>Can't reach PourPort</h1>
       <p className="lead">Check your connection and try again.</p>
       <p className="error">{error}</p>
       <button className="btn btn-primary" onClick={() => window.location.reload()}>Try again</button>
@@ -58,7 +58,7 @@ function Gate() {
 export default function App() {
   if (!configured) return (
     <div className="app"><main className="screen">
-      <h1>Brew Port isn't configured</h1>
+      <h1>PourPort isn't configured</h1>
       <p className="lead">Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to .env.local (see supabase/README.md).</p>
     </main></div>
   )

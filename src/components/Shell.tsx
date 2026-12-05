@@ -4,7 +4,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { useApp } from '../lib/app'
 
 export function Logo() {
-  return <Link to="/" className="logo" aria-label="BrewPort home">Brew<span>Port</span></Link>
+  return <Link to="/" className="logo" aria-label="PourPort home">Pour<span>Port</span></Link>
 }
 
 export function TopBar({ right }: { right?: ReactNode }) {
@@ -39,7 +39,7 @@ export function Screen({ children, tabs = true }: { children: ReactNode; tabs?: 
       const h1 = el.querySelector('h1')
       if (named || !h1) return
       named = true
-      document.title = `${h1.textContent?.trim()} · Brew Port`
+      document.title = `${h1.textContent?.trim()} · PourPort`
       if (!first) { h1.tabIndex = -1; h1.focus({ preventScroll: true }) }
     }
     announce()

@@ -5,7 +5,9 @@ import { Avatar, CountUp, InkStamp, Label, Meta } from '../components/craft'
 import { Screen, Sheet, TopBar } from '../components/Shell'
 import { useApp } from '../lib/app'
 import { useLive } from '../lib/live'
-import { allowed, breweryFit, recommend, rupees } from '../lib/reco'
+import { allowed, breweryFit, recommend, rupees, tasteMatch } from '../lib/reco'
+import { SwipeDeck, type DeckCard } from '../components/SwipeDeck'
+import { PassQR } from '../components/PassQR'
 import { rpc, supabase } from '../lib/supabase'
 import type { Booking, Member, MenuItem, Night as NightT, OrderLine, Profile, Stamp, TableCall, Vote } from '../lib/types'
 import { ItemRow } from './Brewery'
@@ -230,8 +232,10 @@ function Closed({ d, isHost, reload }: { d: Data; isHost: boolean; reload: () =>
       <h2 className="h-sec">Book the table</h2>
       <p className="muted">{fmtDate(n.night_date)} at {n.slot}, for {Math.max(n.party_size, d.members.length)}. The brewery confirms it on their side.</p>
       <div className="field"><span className="flabel">Seating</span>
-        <div className="seg" role="group" aria-label="Seating">
-          {[['indoor', 'Indoor'], ['outdoor', 'Outdoor'], ['screen', 'Near the screen']].map(([v, l]) => <button key={v} aria-pressed={seating === v} onClick={() => setSeating(v)}>{l}</button>)}
+        <div className="seatgrid" role="group" aria-label="Seating">
+          {[['indoor', 'Indoor', 'Talk over beers'], ['outdoor', 'Outdoor', 'Open air'], ['screen', 'Near the screen', 'Best for a match']].map(([v, l, s]) => (
+            <button key={v} className="seatcard" aria-pressed={seating === v} onClick={() => setSeating(v)}><strong>{l}</strong><span>{s}</span></button>
+          ))}
         </div>
       </div>
       <div className="field"><span className="flabel">Occasion</span>
@@ -265,6 +269,10 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
     food: recommend(winnerMenu, profile, { kind: 'food', crew: d.crew.length > 1 ? d.crew : undefined, tableBeers, n: 4 }),
   } : { beer: [], food: [] }
   const canDrink = !!profile && profile.adult && !profile.no_alcohol
+  const [deck, setDeck] = useState(false)
+  const deckCards: DeckCard[] = profile && canDrink
+    ? recommend(winnerMenu, profile, { kind: 'beer', crew: d.crew.length > 1 ? d.crew : undefined, n: 8 }).map((p) => ({ item: p.item, reason: p.reason, match: Math.max(0, tasteMatch(p.item, profile)) }))
+    : []
 
   const mineOf = (itemId: string) => d.lines.filter((l) => l.member_id === me?.id && l.item_id === itemId)
   const countOf = (itemId: string) => Math.max(0, mineOf(itemId).reduce((s, l) => s + l.qty, 0) + (delta[itemId] ?? 0))
@@ -273,7 +281,7 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
   async function add(i: MenuItem) {
     const first = countOf(i.id) === 0
     setBusy(true); setDelta((x) => ({ ...x, [i.id]: (x[i.id] ?? 0) + 1 }))
-    try { await rpc('add_order', { p_booking: bk.id, p_item: i.id, p_qty: 1 }); if (first && !sheet) toast(`${i.name} ${live ? 'sent to the bar' : 'added to the pass'}`); reload() }
+    try { await rpc('add_order', { p_booking: bk.id, p_item: i.id, p_qty: 1 }); if (first && !sheet && !deck) toast(`${i.name} ${live ? 'sent to the bar' : 'added to the pass'}`); reload() }
     catch (e) { setDelta((x) => ({ ...x, [i.id]: (x[i.id] ?? 0) - 1 })); toast((e as Error).message) } finally { setBusy(false) }
   }
   async function removeOne(itemId: string) {
@@ -352,8 +360,21 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
       </div>
     </section>
 
+    {me && (bk.status === 'confirmed' || bk.status === 'seated') && (() => {
+      const mine = d.lines.filter((l) => l.member_id === me.id)
+      const list = (kinds: string[]) => Object.entries(mine.reduce<Record<string, number>>((acc, l) => { const it = item(l.item_id); if (it && kinds.includes(it.kind)) acc[it.name] = (acc[it.name] ?? 0) + l.qty; return acc }, {}))
+        .map(([nm, q]) => (q > 1 ? `${q} × ${nm}` : nm)).join(', ')
+      const seat = Math.max(1, d.members.findIndex((m) => m.id === me.id) + 1)
+      const day = new Date(n.night_date + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }).toUpperCase()
+      return <PassQR value={`pourport:${bk.id}:${me.id}`} name={me.name} seat={seat} of={Math.max(bk.party_size, d.members.length)}
+        drinks={list(['beer', 'soft'])} food={list(['food'])} total={mine.reduce((s, l) => s + (item(l.item_id)?.price ?? 0) * l.qty, 0)} date={`${day} · ${n.slot.toUpperCase()}`} />
+    })()}
+
     {!closed && <div className="stack">
-      <button className="btn btn-primary btn-block" disabled={busy} onClick={() => setSheet(true)}>{live ? 'Order a round' : 'Add a dish to the pass'}</button>
+      {canDrink && deckCards.length > 0 && <button className="btn btn-primary btn-block pick-round" onClick={() => setDeck(true)}>
+        {live ? 'Swipe a round' : 'Pick the first round'}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </button>}
+      <button className={`btn ${canDrink && deckCards.length > 0 ? 'btn-ghost' : 'btn-primary'} btn-block`} disabled={busy} onClick={() => setSheet(true)}>{live ? 'Order a round' : 'Add a dish to the pass'}</button>
       {live ? <button className="btn btn-ghost btn-block" disabled={busy} onClick={sameAgain}>Same again for me</button>
         : <button className="btn btn-ghost btn-block" onClick={forward}>Forward to the group</button>}
       {live && <div className="calls" role="group" aria-label="Call staff">
@@ -393,6 +414,8 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
     </section>}
 
     {closed && <Link to="/passport" className="btn btn-primary btn-block">See your passport</Link>}
+
+    {deck && <SwipeDeck cards={deckCards} brewery={b.name} title={live ? 'Next round' : 'First round'} onAdd={add} onClose={() => setDeck(false)} />}
 
     <Sheet open={sheet} onClose={() => setSheet(false)} title={live ? 'Order a round' : 'Add to the pass'}>
       <p className="muted" style={{ marginBottom: 10 }}>{d.crew.length > 1 ? `For the table, from ${d.crew.length} taste cards` : 'For you, from your taste card'}</p>

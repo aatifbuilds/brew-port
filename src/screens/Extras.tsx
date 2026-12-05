@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Avatar, Label, Meta, NoSplit } from '../components/craft'
+import { Avatar, Meta, NoSplit } from '../components/craft'
 import { Screen, TopBar } from '../components/Shell'
 import { useApp } from '../lib/app'
 import { useLive } from '../lib/live'
-import { rupees } from '../lib/reco'
+import { breweryFit, rupees } from '../lib/reco'
 import { rpc, supabase } from '../lib/supabase'
 import { getTheme, setTheme, type Theme } from '../lib/theme'
 import type { EventRow, EventRSVP } from '../lib/types'
 
 export function Events() {
-  const { brewery, profile, toast, uid } = useApp()
+  const { brewery, profile, toast, uid, menu } = useApp()
   const [kind, setKind] = useState('all')
   const [busy, setBusy] = useState<string | null>(null)
   const [nowMs] = useState(() => Date.now())
@@ -35,6 +35,11 @@ export function Events() {
   const kinds = ['all', ...new Set(upcoming.map((e) => e.kind))]
   const list = upcoming.filter((e) => kind === 'all' || e.kind === kind).filter((e) => !e.alcohol || !profile || (profile.adult && !profile.no_alcohol))
   const ticket = (id: string) => data.rsvps.find((r) => r.event_id === id)
+  // How well the brewery's taps fit this person's taste card (0-100); none without a card.
+  const match = (breweryId: string) => {
+    const b = brewery(breweryId)
+    return profile && b ? Math.round(breweryFit(b, menu, [profile]).score) : null
+  }
   const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
   async function rsvp(id: string, going: boolean) {
@@ -46,7 +51,7 @@ export function Events() {
   return (
     <Screen>
       <TopBar />
-      <div className="stack"><h1>This week</h1><p className="lead">Screenings, stand-up, tastings and tours at partner breweries.</p></div>
+      <div className="stack"><h1>This week</h1><p className="lead">Screenings, stand-up, tastings and tours at partner breweries.{profile ? ' The match is how well each brewery fits your taste card.' : ''}</p></div>
       {data.rsvps.length > 0 && <section className="ticket" aria-label="My tickets">
         <div className="t-top stack">
           <h2 className="h-sec">My tickets</h2>
@@ -71,11 +76,15 @@ export function Events() {
           return (
             <article key={e.id} className="panel card stack ev-card">
               <div className="card-head">
-                <Label b={b} size={56} />
+                <div className="ev-date" aria-hidden="true">
+                  <span className="dow">{new Date(e.starts_at).toLocaleDateString('en-IN', { weekday: 'short' })}</span>
+                  <span className="dn">{new Date(e.starts_at).getDate()}</span>
+                </div>
                 <div className="grow stack-xs">
                   <h2 className="h-card"><NoSplit text={e.title} /></h2>
-                  <Meta parts={[e.kind.charAt(0).toUpperCase() + e.kind.slice(1), b.name, when(e.starts_at)]} />
+                  <Meta parts={[b.name, when(e.starts_at)]} />
                 </div>
+                {match(b.id) !== null && <div className={`ev-match${match(b.id)! >= 80 ? ' high' : ''}`}><strong>{match(b.id)}%</strong><span>match</span></div>}
               </div>
               <div className="between">
                 <Meta parts={[e.price ? `${rupees(e.price)}, pay at the venue` : 'Free', full ? 'Full' : `${e.seats_left} spot${e.seats_left === 1 ? '' : 's'} left`]} />
@@ -108,7 +117,7 @@ export function Profile() {
         </section>
         <section className="panel stack">
           <h2 className="h-sec">Your data</h2>
-          <p className="muted">Brew Port keeps your first name, taste card, nights and stamps. No email or phone number. Breweries see your crew's group taste and orders, never your name outside a booking.</p>
+          <p className="muted">PourPort keeps your first name, taste card, nights and stamps. No email or phone number. Breweries see your crew's group taste and orders, never your name outside a booking.</p>
           {!confirm ? <button className="linkbtn small-link danger-link" onClick={() => setConfirm(true)}>Delete my data</button>
             : <div className="stack danger-box" role="alertdialog" aria-label="Delete my data"><p>This removes your taste card and signs you out on this phone. Stamps can't be recovered.</p>
                 <div className="stack"><button className="btn btn-danger btn-block" onClick={resetProfile}>Yes, delete it</button><button className="btn btn-ghost btn-block" onClick={() => setConfirm(false)} autoFocus>Keep it</button></div></div>}
@@ -124,7 +133,7 @@ export function Profile() {
       </section>
       <section className="panel stack">
         <h2 className="h-sec">Help</h2>
-        <p className="muted">Brew Port works with partner breweries across Bengaluru. You pay at the brewery as usual; the bill in the app is an estimate. For anything about your table, tap Call staff on the table pass.</p>
+        <p className="muted">PourPort works with partner breweries across Bengaluru. You pay at the brewery as usual; the bill in the app is an estimate. For anything about your table, tap Call staff on the table pass.</p>
       </section>
     </Screen>
   )

@@ -1,4 +1,4 @@
-/* Brew Port design system (docs/design/DESIGN.md).
+/* PourPort design system (docs/design/DESIGN.md).
    Dark by default, because breweries are dim at night; light is a choice on the Me screen (html[data-theme='light']).
    Token names are historical: --cobalt is the primary action colour (beer amber), --lime is the ticket and
    "it worked" colour (foam cream). Warm near-black ground, no glow.
@@ -568,3 +568,99 @@ h1.h1-sub { font-size: 1.5625rem; line-height: 1.04; letter-spacing: -0.02em; }
   background: var(--text); color: var(--bg); font-weight: 600; cursor: pointer; transition: transform 300ms var(--spring); }
 .fw-chip:active { transform: scale(0.96); }
 @media (prefers-reduced-motion: reduce) { .fw-seg path, .fw-chip { transition: none; } }
+
+/* ---------- Book a table: day tiles, time grid, people row, seating cards ---------- */
+.daygrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.daytile { min-height: 64px; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  transition: background-color 200ms ease, color 200ms ease, transform 300ms var(--spring); }
+.daytile .dow { font-size: 0.75rem; font-weight: 600; line-height: 1; }
+.daytile .dn { font-family: var(--display); font-weight: 900; font-size: 1.25rem; line-height: 1; }
+.daytile:active { transform: scale(0.96); }
+.daytile[aria-pressed='true'] { background: var(--cobalt); color: var(--on-cobalt); }
+.timegrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.timegrid .chip { padding: 0 8px; }
+.hint-amber { color: var(--cobalt-text); font-weight: 600; text-align: right; }
+.people-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.people-row .add { min-width: 48px; min-height: 48px; font-size: 1.4rem; line-height: 1; }
+.people-row .size-count { min-width: 44px; font-size: 1.5rem; }
+.seatgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.seatcard { min-height: 88px; padding: 12px; border: 0; border-radius: var(--radius); background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px; transition: background-color 200ms ease, color 200ms ease, transform 300ms var(--spring); }
+.seatcard strong { font-size: 0.9375rem; line-height: 19px; }
+.seatcard span { font-size: 0.8125rem; line-height: 17px; color: var(--muted); }
+.seatcard:active { transform: scale(0.97); }
+.seatcard[aria-pressed='true'] { background: var(--cobalt); color: var(--on-cobalt); }
+.seatcard[aria-pressed='true'] span { color: var(--on-cobalt); opacity: 0.8; }
+
+/* ---------- First-round swipe deck (src/components/SwipeDeck.tsx) ---------- */
+.deck { position: fixed; inset: 0; z-index: 90; background: var(--bg); overflow-y: auto; outline: none;
+  display: flex; flex-direction: column; gap: 16px; padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px);
+  max-width: 480px; margin: 0 auto; animation: fade 200ms ease both; }
+.deck-stage { position: relative; }
+.deck-under { position: absolute; inset: 14px 14px -10px; border-radius: 24px; background: var(--surface); }
+.deck-card { position: relative; border-radius: 24px; background: var(--surface-2); overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; }
+.deck-card:active { cursor: grabbing; }
+.deck-art { height: 210px; background: var(--surface); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 20px; position: relative; }
+.deck-match { position: absolute; top: 14px; right: 14px; padding: 4px 10px; border-radius: 99px; background: var(--cobalt); color: var(--on-cobalt); font-weight: 700; font-size: 0.8125rem; }
+.deck-body { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 4px; }
+.deck-body h2 { font-size: 1.5rem; }
+.deck-facts { font-weight: 600; }
+.deck-why { color: var(--cobalt-text); font-weight: 600; font-size: 0.875rem; margin-top: 6px; }
+.deck-stamp { position: absolute; top: 22px; z-index: 2; padding: 4px 12px; border-radius: 10px; font-family: var(--display); font-weight: 900; font-size: 1.25rem; letter-spacing: 0.04em; pointer-events: none; }
+.deck-stamp.add { left: 18px; color: var(--cobalt-text); box-shadow: inset 0 0 0 3px var(--cobalt-text); transform: rotate(-12deg); }
+.deck-stamp.skip { right: 18px; color: var(--muted); box-shadow: inset 0 0 0 3px var(--muted); transform: rotate(12deg); }
+.deck-actions { display: flex; justify-content: center; gap: 28px; margin-top: 4px; }
+.deck-btn { width: 64px; height: 64px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; transition: transform 300ms var(--spring); }
+.deck-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.deck-btn.skip { background: var(--surface-2); color: var(--text); }
+.deck-btn.add { background: var(--cobalt); color: var(--on-cobalt); }
+.deck-btn:active:not(:disabled) { transform: scale(0.92); }
+.deck-ready { border-radius: var(--radius-l); padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+.deck-line { padding: 10px 0; border-top: 1px solid var(--line); font-weight: 600; }
+.glass { position: relative; width: 92px; height: 150px; clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%); background: var(--line); }
+.glass-liquid { position: absolute; left: 0; right: 0; bottom: 0; height: 78%; animation: glass-fill 900ms cubic-bezier(.2,.8,.3,1) both; }
+.glass-foam { position: absolute; left: 0; right: 0; top: -12px; height: 14px; border-radius: 8px; }
+.glass-bubble { position: absolute; bottom: 6px; width: 4px; height: 4px; border-radius: 50%; background: rgb(255 243 220 / 0.9); animation: glass-bub 2.6s infinite; }
+.glass-shine { position: absolute; top: 0; bottom: 0; left: 14%; width: 6px; border-radius: 3px; background: #fff; opacity: 0.12; }
+@keyframes glass-fill { from { height: 0; } }
+@keyframes glass-bub { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: translateY(-70px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .glass-liquid, .glass-bubble, .deck { animation: none; } }
+.pick-round { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* ---------- This week: date block and taste match ---------- */
+.ev-date { flex: none; width: 52px; height: 56px; border-radius: var(--radius-s); background: var(--surface-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.ev-date .dow { font-size: 0.6875rem; font-weight: 600; color: var(--muted); line-height: 1; }
+.ev-date .dn { font-family: var(--display); font-weight: 900; font-size: 1.25rem; line-height: 1; }
+.ev-match { flex: none; text-align: right; display: flex; flex-direction: column; line-height: 1.1; }
+.ev-match strong { font-family: var(--display); font-weight: 700; font-size: 1rem; }
+.ev-match span { font-size: 0.6875rem; color: var(--muted); }
+.ev-match.high strong { color: var(--cobalt-text); }
+
+/* ---------- Background texture: faint rings and diagonal hairlines for depth ---------- */
+body {
+  background-image:
+    repeating-radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--text) 4%, transparent) 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(118deg, color-mix(in srgb, var(--text) 2.5%, transparent) 0 1px, transparent 1px 12px);
+  background-attachment: fixed;
+}
+
+/* ---------- Personal pass with QR (src/components/PassQR.tsx) ---------- */
+.passqr { border-radius: var(--radius-l); padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 6px; overflow: hidden; }
+.passqr-code { position: relative; width: 196px; }
+.passqr-code > svg:first-child { width: 196px; height: 196px; border-radius: 14px; display: block; }
+.passqr-stamp { position: absolute; right: -78px; top: 74px; width: 104px; height: 104px; color: #B5541C; transform: rotate(-14deg); opacity: 0.85; }
+.passqr-who { font-weight: 700; margin-top: 10px; }
+.passqr-hint { text-align: center; max-width: 30ch; }
+.passqr-rows { width: 100%; margin: 8px 0 0; }
+.passqr-rows > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.passqr-rows dt { color: var(--muted); }
+.passqr-rows dd { margin: 0; font-weight: 700; text-align: right; }
+
+/* ---------- Passport: membership stages ---------- */
+.tier-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tier-card { min-height: 76px; padding: 12px; border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+.tier-card strong { font-family: var(--display); font-weight: 700; font-size: 0.9375rem; line-height: 19px; }
+.tier-card span { font-size: 0.8125rem; color: var(--muted); line-height: 17px; }
+.tier-card.here { background: var(--lime); color: var(--on-lime); }
+.tier-card.here span { color: var(--on-lime-muted); }

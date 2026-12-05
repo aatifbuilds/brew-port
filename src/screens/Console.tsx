@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 
 function ConsoleLogo() {
-  return <span className="clogo"><span className="logo">Brew<span>Port</span></span><span className="clogo-sub">for breweries</span></span>
+  return <span className="clogo"><span className="logo">Pour<span>Port</span></span><span className="clogo-sub">for breweries</span></span>
 }
 import { CountUp, Meta } from '../components/craft'
 import { useApp } from '../lib/app'
@@ -20,7 +20,7 @@ export default function Console() {
   const { breweries, uid, brewery } = useApp()
   const [bid, setBid] = useState(() => localStorage.getItem('bp-console') ?? 'copperline')
   const [pin, setPin] = useState('')
-  useEffect(() => { const t = document.title; document.title = 'Brew Port for breweries · Staff'; return () => { document.title = t } }, [])
+  useEffect(() => { const t = document.title; document.title = 'PourPort for breweries · Staff'; return () => { document.title = t } }, [])
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const { data: staffOf, reload: reloadStaff } = useLive(async () => {
@@ -164,7 +164,7 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
                     <tr key={x.id} className={`${!x.sample ? 'clickable' : ''}${sel === x.id ? ' sel' : ''}`} onClick={() => !x.sample && setSel(x.id)}>
                       <td className="c-time">{view === 'upcoming' && <span className="c-day">{dayLabel(x.booked_for)}</span>}{x.slot.replace(' PM', '')}</td>
                       <td className="c-group">
-                        <span className="c-name">{!x.sample && <span className="live-dot" title="Booked on Brew Port" />}{x.group_name}{data.calls.filter((c) => c.booking_id === x.id).map((c) => <span key={c.id} className="callbadge">{c.reason === 'bill' ? 'Bill' : c.reason === 'water' ? 'Water' : 'Help'}</span>)}</span>
+                        <span className="c-name">{!x.sample && <span className="live-dot" title="Booked on PourPort" />}{x.group_name}{data.calls.filter((c) => c.booking_id === x.id).map((c) => <span key={c.id} className="callbadge">{c.reason === 'bill' ? 'Bill' : c.reason === 'water' ? 'Water' : 'Help'}</span>)}</span>
                         <Meta parts={[`${x.party_size} guests`, `${ord(x.visits)} visit`, x.taste]} />
                       </td>
                       <td className={pre ? 'c-pre' : 'c-pre none'}>{pre ?? 'None yet'}</td>
@@ -224,7 +224,7 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
             </AnimatePresence>
             <section className="whitecard stack">
               <h2 className="h-sec">Guests see you first when it fits</h2>
-              <p className="muted">Brew Port ranks {b.name} for crews whose taste cards match your taps. Group taste only: names stay private unless a guest joins your membership.</p>
+              <p className="muted">PourPort ranks {b.name} for crews whose taste cards match your taps. Group taste only: names stay private unless a guest joins your membership.</p>
             </section>
           </div>
         </div>

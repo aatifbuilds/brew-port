@@ -43,7 +43,7 @@ export default function Brewery() {
   const [tab, setTab] = useState<'beer' | 'food' | 'soft'>('beer')
   const [picked, setPicked] = useState<string[]>([])
   const items = useMemo(() => menu.filter((m) => m.brewery_id === id), [menu, id])
-  if (!b) return <Screen><TopBar /><p className="empty">That brewery isn't on Brew Port.</p><Link to="/discover" className="btn btn-ghost">Back to Discover</Link></Screen>
+  if (!b) return <Screen><TopBar /><p className="empty">That brewery isn't on PourPort.</p><Link to="/discover" className="btn btn-ghost">Back to Discover</Link></Screen>
 
   const beers = profile ? recommend(items, profile, { kind: 'beer' }) : []
   const food = profile ? recommend(items, profile, { kind: 'food', tableBeers: beers.slice(0, 1).map((p) => p.item) }) : []

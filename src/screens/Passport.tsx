@@ -31,7 +31,7 @@ export default function Passport() {
   const visited = new Set(stamps.map((s) => s.brewery_id)).size
 
   async function shareCard() {
-    const text = `My Brew Port taste card: ${drinks ? tasteSummary(profile!) : 'zero-proof and great food'}. ${stamps!.length} brewery stamps so far.`
+    const text = `My PourPort taste card: ${drinks ? tasteSummary(profile!) : 'zero-proof and great food'}. ${stamps!.length} brewery stamps so far.`
     if (navigator.share) { try { await navigator.share({ text }); return } catch { /* cancelled */ } }
     try { await navigator.clipboard.writeText(text); toast('Taste card copied') } catch { toast("Couldn't copy your card on this browser.") }
   }
@@ -39,7 +39,18 @@ export default function Passport() {
   return (
     <Screen>
       <TopBar right={t.name} />
-      <h1>{profile.name}'s passport</h1>
+      <div className="stack" style={{ gap: 4 }}>
+        <p className="kicker">Your passport</p>
+        <h1 className="h1-sub">{stamps.length} visit{stamps.length === 1 ? '' : 's'}, {visited} brewer{visited === 1 ? 'y' : 'ies'}</h1>
+      </div>
+      <div className="tier-row" role="list" aria-label="Membership stages">
+        {([['Explorer', 0], ['Regular', 3], ['Local', 8]] as const).map(([name, at]) => {
+          const here = t.name === name, done = t.breweries >= at && !here
+          return <div key={name} role="listitem" className={`tier-card${here ? ' here' : ''}`} aria-current={here ? 'step' : undefined}>
+            <strong>{name}</strong><span>{here ? 'You are here' : done ? 'Done' : `${at - t.breweries} more brewer${at - t.breweries === 1 ? 'y' : 'ies'}`}</span>
+          </div>
+        })}
+      </div>
 
       <section className="stack" aria-label="Stamps">
         <div><h2 className="h-sec">Stamps</h2><p className="meta-line"><CountUp value={visited} /> of {breweries.length} Bengaluru breweries</p></div>
@@ -51,7 +62,7 @@ export default function Passport() {
             </Link>
           ))}
         </div>
-        {stamps.length === 0 && <p className="meta-line">Order through Brew Port at any partner brewery to earn your first stamp.</p>}
+        {stamps.length === 0 && <p className="meta-line">Order through PourPort at any partner brewery to earn your first stamp.</p>}
         <div className="panel stack tier">
           <div className="stack-xs"><strong className="tier-name">{t.name}</strong><span className="meta-line">{t.next ? `${t.toNext} more brewer${t.toNext === 1 ? 'y' : 'ies'} to ${t.next}` : 'Top tier'}</span></div>
           <div className="progress"><div style={{ transform: `scaleX(${Math.min(1, t.breweries / (t.next === 'Local' ? 8 : 3))})` }} /></div>
