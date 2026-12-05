@@ -73,7 +73,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Removes the auth user on the server; everything else (nights hosted, votes, tickets, stamps) cascades.
     await rpc('delete_me', {})
     clearLiveCache()
-    await supabase.auth.signOut()
+    // No signOut(): the user no longer exists, so the server would answer 403. Clearing localStorage below
+    // drops the saved session, and the reload starts a fresh anonymous one.
     localStorage.clear()
     sessionStorage.setItem('pp-deleted', '1')
     window.location.hash = '#/'
