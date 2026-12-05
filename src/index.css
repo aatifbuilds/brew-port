@@ -436,3 +436,12 @@ h1.h1-sub { font-size: 1.5625rem; line-height: 1.04; letter-spacing: -0.02em; }
 @media (hover: hover) and (pointer: fine) { .choice:hover { box-shadow: inset 0 0 0 1.5px var(--cobalt-text); } }
 .taste-card { border-radius: var(--radius-l); padding: 20px; }
 .taste-sum { font-weight: 600; font-size: 1.0625rem; line-height: 24px; }
+
+/* ---------- Home: how it works as a route of stops joined by a perforation ---------- */
+.route { list-style: none; margin: 0; padding: 20px; display: flex; flex-direction: column; gap: 18px; position: relative; }
+.route li { display: grid; grid-template-columns: 32px 1fr; gap: 14px; align-items: start; position: relative; }
+.route .stop { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--cobalt-text); color: var(--cobalt-text); font-family: var(--display); font-weight: 900; font-size: 0.875rem; }
+.route li:last-child .stop { background: var(--lime); color: var(--on-lime); box-shadow: none; }
+.route li:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 36px; bottom: -14px; border-left: 2px dashed var(--line); }
+.route strong { display: block; font-weight: 600; line-height: 22px; margin-top: 5px; }

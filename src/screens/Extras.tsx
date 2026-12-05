@@ -116,18 +116,18 @@ export function Home() {
   return (
     <Screen tabs={!!profile}>
       <TopBar right={profile ? <Link to="/me" className="linkbtn">You</Link> : undefined} />
-      <div className="stack-l" style={{ marginTop: 18 }}>
+      <div className="stack-l" style={{ marginTop: 12 }}>
         <h1>Plan the night, not the table.</h1>
         <p className="lead">Pick a Bengaluru brewery with your crew from one WhatsApp link. The first round is waiting when you sit down, and every visit stamps your passport.</p>
       </div>
-      <div className="paper stack" style={{ gap: 14 }}>
+      <ol className="route panel" aria-label="How it works">
         {[['1', 'Vote from a link', 'No app, no login, no phone number.'], ['2', 'One table pass', 'Everyone adds their own dish before you arrive.'], ['3', 'Order from your phone', 'Nobody flags a waiter or orders for six.'], ['4', 'Collect the stamp', 'Every brewery you visit, on one passport.']].map(([n, t, s]) => (
-          <div key={n} className="row" style={{ alignItems: 'flex-start', gap: 14 }}>
-            <span style={{ fontFamily: 'var(--display)', fontWeight: 900, fontSize: '2rem', lineHeight: 1, color: 'var(--amber-ink)', width: 32, flex: 'none' }}>{n}</span>
-            <div><strong>{t}</strong><p className="muted" style={{ fontSize: '0.95rem' }}>{s}</p></div>
-          </div>
+          <li key={n}>
+            <span className="stop" aria-hidden="true">{n}</span>
+            <div><strong>{t}</strong><p className="muted small">{s}</p></div>
+          </li>
         ))}
-      </div>
+      </ol>
       <div className="stack">
         {profile ? <Link className="btn btn-primary btn-block" to="/plan/new">Start a night</Link>
           : <Link className="btn btn-primary btn-block" to="/join">Make my taste card</Link>}
