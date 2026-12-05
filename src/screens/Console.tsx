@@ -1,6 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
-import { Spinner } from '../components/craft'
+
+function ConsoleLogo() {
+  return <span className="clogo"><span className="logo">Brew<span>Port</span></span><span className="clogo-sub">for breweries</span></span>
+}
+import { CountUp, Meta } from '../components/craft'
 import { useApp } from '../lib/app'
 import { useLive } from '../lib/live'
 import { rupees } from '../lib/reco'
@@ -35,8 +39,8 @@ export default function Console() {
 
   if (!staffOf || !staffOf.includes(bid)) {
     return (
-      <div className="app" style={{ justifyContent: 'center', maxWidth: 440 }}><main className="screen" style={{ flex: 'none', paddingBottom: 40 }}>
-        <header className="topbar"><span className="logo">Brew<span>Port</span> <span style={{ color: 'var(--muted)' }}>for breweries</span></span></header>
+      <div className="app csignin"><main className="screen">
+        <header className="topbar"><ConsoleLogo /></header>
         <h1>Brewery console</h1>
         <p className="lead">For floor staff and managers. Pick your brewery and enter the staff PIN.</p>
         <div className="field"><label htmlFor="br">Brewery</label>
@@ -48,7 +52,7 @@ export default function Console() {
           <input id="pin" className="input" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && unlock()} />
         </div>
         {err && <p className="error" role="alert">{err}</p>}
-        <button className="btn btn-primary btn-block" onClick={unlock} disabled={busy || !pin}>{busy ? 'Checking…' : 'Open console'}</button>
+        <button className="btn btn-primary btn-block" onClick={unlock} disabled={busy || !pin}>{busy ? <><span className="spin" aria-hidden="true" />Checking…</> : 'Open console'}</button>
         {staffOf && staffOf.length > 0 && <p className="muted">Unlocked already: {staffOf.map((s) => brewery(s)?.name).join(', ')}. <button className="linkbtn" onClick={() => setBid(staffOf[0])}>Open it</button></p>}
       </main></div>
     )
@@ -94,12 +98,23 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
     return { active, guests, pre, returning, mix, keep }
   }, [data, item, menu, bid])
 
+  // On a phone the orders panel sits under the table: bring it into view when a table is picked.
+  useEffect(() => {
+    if (!sel || !window.matchMedia('(max-width: 900px)').matches) return
+    const t = window.setTimeout(() => document.querySelector('[aria-label="Table orders"]')?.scrollIntoView({ block: 'start' }), 260) // after the mix panel fades out
+    return () => window.clearTimeout(t)
+  }, [sel])
+
   async function act(key: string, fn: () => Promise<unknown>) {
     setBusy(key); setErr(null)
     try { await fn(); reload() } catch (e) { setErr((e as Error).message) } finally { setBusy(null) }
   }
 
-  if (!data || !stats) return <div className="console"><aside /><main><Spinner /></main></div>
+  if (!data || !stats) return (
+    <div className="console"><aside><ConsoleLogo /></aside>
+      <main aria-busy="true" aria-label="Loading tonight"><div className="skeleton sk-h1" /><div className="skeleton sk-kpis" /><div className="skeleton sk-table" /></main>
+    </div>
+  )
   const rows = view === 'tonight' ? data.bookings : data.upcoming
   const pending = data.upcoming.filter((x) => x.status === 'requested').length
   const dayLabel = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -109,37 +124,37 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
   return (
     <div className="console">
       <aside>
-        <span className="logo" style={{ fontSize: '1.6rem' }}>Brew<span>Port</span> for breweries</span>
-        <p className="muted" style={{ marginBottom: 18 }}>{b.name} · {b.area}</p>
-        <div className="navs stack" style={{ gap: 4 }}>
+        <ConsoleLogo />
+        <p className="meta-line cbrew">{b.name} · {b.area}</p>
+        <div className="navs">
           <button type="button" className={`navitem${view === 'tonight' ? ' on' : ''}`} aria-current={view === 'tonight' ? 'page' : undefined} onClick={() => { setView('tonight'); setSel(null) }}>Tonight</button>
           <button type="button" className={`navitem${view === 'upcoming' ? ' on' : ''}`} aria-current={view === 'upcoming' ? 'page' : undefined} onClick={() => { setView('upcoming'); setSel(null) }}>Upcoming{pending > 0 && <span className="callbadge">{pending} new</span>}</button>
         </div>
-        {staffOf.length > 1 && <select className="input" style={{ marginTop: 16 }} value={bid} onChange={(e) => onSwitch(e.target.value)} aria-label="Switch brewery">{staffOf.map((s) => <option key={s} value={s}>{brewery(s)?.name}</option>)}</select>}
+        {staffOf.length > 1 && <select className="input cswitch" value={bid} onChange={(e) => onSwitch(e.target.value)} aria-label="Switch brewery">{staffOf.map((s) => <option key={s} value={s}>{brewery(s)?.name}</option>)}</select>}
       </aside>
       <main>
-        <div className="between" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <div className="stack" style={{ gap: 8 }}>
+        <div className="chead">
+          <div className="stack-xs">
             <h1>Tonight, {now.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</h1>
-            <p style={{ color: 'var(--ink-muted)', fontSize: '1.1rem' }}>Who's coming, what they've pre-ordered, and what they like.</p>
+            <p className="lead">Who's coming, what they've pre-ordered, and what they like.</p>
           </div>
-          <span className="cstat seated"><span className="live-dot" style={{ background: 'var(--amber)' }} />Live</span>
+          <span className="cstat seated live"><span className="live-dot" aria-hidden="true" />Live</span>
         </div>
 
         <section className="kpis" aria-label="Tonight in numbers">
-          <div><div className="k">Tables booked</div><div className="v">{stats.active.length}</div><div className="s">{stats.guests} guests</div></div>
-          <div><div className="k">Pre-ordered</div><div className="v">{rupees(stats.pre)}</div><div className="s">From live tables, before arrival</div></div>
+          <div><div className="k">Tables booked</div><div className="v"><CountUp value={stats.active.length} /></div><div className="s">{stats.guests} guests</div></div>
+          <div><div className="k">Pre-ordered</div><div className="v"><CountUp value={stats.pre} format={rupees} /></div><div className="s">From live tables, before arrival</div></div>
           <div><div className="k">Returning groups</div><div className="v">{stats.returning} of {stats.active.length}</div><div className="s">With a past stamp here</div></div>
           <div><div className="k">Group size</div><div className="v">{(stats.guests / Math.max(1, stats.active.length)).toFixed(1)}</div><div className="s">Average per booking</div></div>
         </section>
 
-        {err && <p className="error" role="alert" style={{ color: 'var(--burgundy)', background: 'rgba(142,44,60,0.08)' }}>{err}</p>}
+        {err && <p className="error" role="alert">{err}</p>}
 
         <div className="cgrid">
           <section className="ctable" aria-label="Bookings and pre-orders">
-            <h2 style={{ marginBottom: 12 }}>Bookings and pre-orders</h2>
+            <h2 className="h-sec">Bookings and pre-orders</h2>
             <table>
-              <thead><tr><th>Time</th><th>Group</th><th>Size</th><th>Pre-order</th><th>Taste</th><th>Visits</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead>
+              <thead><tr><th>Time</th><th>Group</th><th>Pre-order</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead>
               <tbody>
                 {rows.map((x) => {
                   const lines = data.lines.filter((l) => l.booking_id === x.id)
@@ -147,69 +162,69 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
                   const action = x.status === 'requested' ? ['confirmed', 'Confirm'] : x.status === 'confirmed' ? ['seated', 'Seat'] : x.status === 'seated' ? ['closed', 'Close'] : null
                   return (
                     <tr key={x.id} className={`${!x.sample ? 'clickable' : ''}${sel === x.id ? ' sel' : ''}`} onClick={() => !x.sample && setSel(x.id)}>
-                      <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{view === 'upcoming' && <span style={{ display: 'block', fontWeight: 600, color: 'var(--ink-muted)', fontSize: '0.85rem' }}>{dayLabel(x.booked_for)}</span>}{x.slot.replace(' PM', '')}</td>
-                      <td style={{ fontWeight: 600 }}>{!x.sample && <span className="live-dot" title="Booked on Brew Port" />}{x.group_name}{data.calls.filter((c) => c.booking_id === x.id).map((c) => <span key={c.id} className="callbadge">{c.reason === 'bill' ? 'Bill' : c.reason === 'water' ? 'Water' : 'Help'}</span>)}</td>
-                      <td>{x.party_size}</td>
-                      <td style={{ color: pre ? 'var(--ink)' : 'var(--ink-muted)' }}>{pre ?? 'None yet'}</td>
-                      <td>{x.taste}</td>
-                      <td>{ord(x.visits)}</td>
-                      <td><span className={`cstat ${x.status}`}>{x.status === 'confirmed' && (x.sample ? x.preorder_note : lines.length) ? 'Pass ready' : x.status[0].toUpperCase() + x.status.slice(1)}</span></td>
-                      <td onClick={(e) => e.stopPropagation()}>{action && <button className="btn btn-dark btn-small" disabled={!!busy} onClick={() => act(x.id, () => rpc('staff_set_booking', { p_booking: x.id, p_status: action[0] }))}>{busy === x.id ? '…' : action[1]}</button>}</td>
+                      <td className="c-time">{view === 'upcoming' && <span className="c-day">{dayLabel(x.booked_for)}</span>}{x.slot.replace(' PM', '')}</td>
+                      <td className="c-group">
+                        <span className="c-name">{!x.sample && <span className="live-dot" title="Booked on Brew Port" />}{x.group_name}{data.calls.filter((c) => c.booking_id === x.id).map((c) => <span key={c.id} className="callbadge">{c.reason === 'bill' ? 'Bill' : c.reason === 'water' ? 'Water' : 'Help'}</span>)}</span>
+                        <Meta parts={[`${x.party_size} guests`, `${ord(x.visits)} visit`, x.taste]} />
+                      </td>
+                      <td className={pre ? 'c-pre' : 'c-pre none'}>{pre ?? 'None yet'}</td>
+                      <td className="c-stat"><span className={`cstat ${x.status}`}>{x.status === 'confirmed' && (x.sample ? x.preorder_note : lines.length) ? 'Pass ready' : x.status[0].toUpperCase() + x.status.slice(1)}</span></td>
+                      <td className="c-act" onClick={(e) => e.stopPropagation()}>{action && <button className="btn btn-primary btn-small" disabled={!!busy} onClick={() => act(x.id, () => rpc('staff_set_booking', { p_booking: x.id, p_status: action[0] }))}>{busy === x.id ? <span className="spin" aria-label="Saving" /> : action[1]}</button>}</td>
                     </tr>
                   )
                 })}
               </tbody>
             </table>
-            {rows.length === 0 && <p className="empty" style={{ color: 'var(--ink-muted)' }}>{view === 'tonight' ? 'No bookings tonight yet.' : 'No bookings for the coming days yet.'}</p>}
+            {rows.length === 0 && <p className="empty">{view === 'tonight' ? 'No bookings tonight yet.' : 'No bookings for the coming days yet.'}</p>}
           </section>
 
           <div className="stack-l">
             <AnimatePresence mode="wait">
               {selected ? (
                 <motion.section key={selected.id} className="whitecard stack" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} aria-label="Table orders">
-                  <div className="between"><h2>{selected.group_name}</h2><button className="linkbtn" style={{ color: 'var(--amber-ink)' }} onClick={() => setSel(null)}>Close</button></div>
-                  <p style={{ color: 'var(--ink-muted)' }}>{selected.party_size} guests · {selected.seating} · {selected.occasion !== 'none' ? selected.occasion : 'no occasion'}</p>
+                  <div className="between"><h2 className="h-sec nm">{selected.group_name}</h2><button className="linkbtn" onClick={() => setSel(null)}>Close</button></div>
+                  <p className="meta-line">{selected.party_size} guests · {selected.seating} · {selected.occasion !== 'none' ? selected.occasion : 'no occasion'}</p>
                   {data.calls.filter((c) => c.booking_id === selected.id).map((c) => (
-                    <div key={c.id} className="between" style={{ background: 'rgba(142,44,60,0.1)', borderRadius: 12, padding: '8px 12px' }}>
-                      <strong style={{ color: 'var(--burgundy)' }}>{c.reason === 'bill' ? 'Bill requested' : c.reason === 'water' ? 'Water, please' : 'Needs help'} · {c.member_name}</strong>
-                      <button className="btn btn-dark btn-small" disabled={!!busy} onClick={() => act(c.id, () => rpc('staff_clear_call', { p_call: c.id }))}>Done</button>
+                    <div key={c.id} className="call-row">
+                      <strong>{c.reason === 'bill' ? 'Bill requested' : c.reason === 'water' ? 'Water, please' : 'Needs help'} · {c.member_name}</strong>
+                      <button className="btn btn-danger btn-small" disabled={!!busy} onClick={() => act(c.id, () => rpc('staff_clear_call', { p_call: c.id }))}>Done</button>
                     </div>
                   ))}
-                  {(selected.taste_mix.allergies?.length ?? 0) > 0 && <p style={{ fontWeight: 700, color: 'var(--burgundy)' }}>Allergies at this table: {selected.taste_mix.allergies!.join(', ')}</p>}
-                  {(selected.taste_mix.veg ?? 0) > 0 && <p style={{ color: 'var(--ink-muted)', fontSize: '0.92rem' }}>{selected.taste_mix.veg} vegetarian{selected.taste_mix.no_alcohol ? ` · ${selected.taste_mix.no_alcohol} not drinking` : ''}</p>}
-                  {selLines.length === 0 && <p style={{ color: 'var(--ink-muted)' }}>No orders yet.</p>}
+                  {(selected.taste_mix.allergies?.length ?? 0) > 0 && <p className="allergy">Allergies at this table: {selected.taste_mix.allergies!.join(', ')}</p>}
+                  {(selected.taste_mix.veg ?? 0) > 0 && <p className="meta-line">{selected.taste_mix.veg} vegetarian{selected.taste_mix.no_alcohol ? ` · ${selected.taste_mix.no_alcohol} not drinking` : ''}</p>}
+                  {selLines.length === 0 && <p className="meta-line">No orders yet.</p>}
                   {selLines.map((l) => {
                     const nextS = l.status === 'sent' ? ['preparing', 'Start'] : l.status === 'preparing' ? ['served', 'Served'] : null
                     return (
-                      <div key={l.id} className="item" style={{ borderColor: 'rgba(28,21,15,0.1)' }}>
+                      <div key={l.id} className="item">
                         <span className="nm">{l.qty > 1 ? `${l.qty} × ` : ''}{item(l.item_id)?.name}</span>
-                        <span className="sub" style={{ color: 'var(--ink-muted)' }}>{l.member_name}{l.round ? ` · round ${l.round}` : ' · pre-order'}</span>
+                        <span className="sub">{l.member_name}{l.round ? ` · round ${l.round}` : ' · pre-order'}</span>
                         <span className="side">
-                          {nextS ? <button className="btn btn-dark btn-small" disabled={!!busy || selected.status !== 'seated'} onClick={() => act(l.id, () => rpc('staff_set_line', { p_line: l.id, p_status: nextS[0] }))}>{nextS[1]}</button>
-                            : <span className={`status s-${l.status}`} style={l.status === 'pre' ? { background: 'rgba(28,21,15,0.08)', color: 'var(--ink-muted)' } : undefined}>{l.status === 'pre' ? 'Waits for seating' : 'Served'}</span>}
+                          {nextS ? <button className="btn btn-primary btn-small" disabled={!!busy || selected.status !== 'seated'} onClick={() => act(l.id, () => rpc('staff_set_line', { p_line: l.id, p_status: nextS[0] }))}>{nextS[1]}</button>
+                            : <span className={`status s-${l.status}`}>{l.status === 'pre' ? 'Waits for seating' : 'Served'}</span>}
                         </span>
                       </div>
                     )
                   })}
-                  {selected.status === 'confirmed' && selLines.length > 0 && <p style={{ color: 'var(--ink-muted)', fontSize: '0.9rem' }}>Seat the table to send the pre-order to the bar.</p>}
+                  {selected.status === 'confirmed' && selLines.length > 0 && <p className="meta-line">Seat the table to send the pre-order to the bar.</p>}
                 </motion.section>
               ) : (
                 <motion.section key="mix" className="mix stack" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-label="Tonight's taste mix">
-                  <h2>Tonight's taste mix</h2>
+                  <h2 className="h-sec">Tonight's taste mix</h2>
                   {stats.mix.map(({ k, pct }) => (
                     <div key={k} className="bar">
                       <div className="between"><span>{MIX_NAME[k]}</span><strong>{pct}%</strong></div>
-                      <div className="track"><motion.div className="fill" style={{ background: 'var(--amber)' }} initial={{ scaleX: 0 }} animate={{ scaleX: pct / 100 }} transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }} /></div>
+                      <div className="track"><motion.div className="fill" initial={{ scaleX: 0 }} animate={{ scaleX: pct / 100 }} transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }} /></div>
                     </div>
                   ))}
-                  <p className="muted" style={{ marginTop: 6 }}>{MIX_NAME[stats.mix[0].k]} leads tonight.{stats.keep ? ` Keep the ${stats.keep.name} tap full.` : ''}</p>
-                  <p className="muted" style={{ fontSize: '0.88rem' }}>Tap a table with a red dot to see and serve its orders.</p>
+                  <p className="muted">{MIX_NAME[stats.mix[0].k]} leads tonight.{stats.keep ? ` Keep the ${stats.keep.name} tap full.` : ''}</p>
+                  <p className="meta-line">Tap a table with a green dot to see and serve its orders.</p>
                 </motion.section>
               )}
             </AnimatePresence>
             <section className="whitecard stack">
-              <h2>Guests see you first when it fits</h2>
-              <p style={{ color: 'var(--ink-muted)' }}>Brew Port ranks {b.name} for crews whose taste cards match your taps. Group taste only: names stay private unless a guest joins your membership.</p>
+              <h2 className="h-sec">Guests see you first when it fits</h2>
+              <p className="muted">Brew Port ranks {b.name} for crews whose taste cards match your taps. Group taste only: names stay private unless a guest joins your membership.</p>
             </section>
           </div>
         </div>
