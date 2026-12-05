@@ -1,32 +1,29 @@
-# React + TypeScript + Vite
+# Brew Port
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A product case-study demo. A group heading to a craft brewery in Bengaluru votes on where to go from
+one WhatsApp link (no app, no login, no phone number), shares one table pass with a pre-order, orders
+from their own phones at the table, and collects a passport stamp at every brewery they visit. The
+brewery sees the same bookings, pre-orders and tonight's taste mix on a live console.
 
-Currently, two official plugins are available:
+**Every brewery, menu, price, event and booking here is fictional sample data. Nothing is ordered or
+charged.**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## How it works
+- React + Vite single-page app, served from GitHub Pages.
+- Supabase: guests get an anonymous account; row-level security makes every table read-only to the
+  public, and every write goes through a checked database function (`supabase/schema.sql`).
+- Realtime updates for votes, bookings, order status and stamps.
+- Recommendations are rule-based and explainable (`src/lib/reco.ts`): taste match, diet, allergies
+  and age, with a plain-words reason on every pick.
 
-## React Compiler
+## Run it
+1. Create a Supabase project, turn on anonymous sign-ins, run `supabase/schema.sql` then
+   `supabase/seed.sql` in the SQL editor (details in `supabase/README.md`).
+2. Copy `.env.example` to `.env.local` and add the project URL and **publishable** key.
+3. `npm install && npm run dev`
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Tests
+- `npm test`: recommendation rules (allergy, diet, age, reasons, tiers).
+- `npm run test:db`: the schema, seed and the whole demo path in an in-memory Postgres, including the
+  security rules (strangers, under-age guests, staff-only actions).
+- `e2e/`: a three-phone browser run of the full demo path against a live project.

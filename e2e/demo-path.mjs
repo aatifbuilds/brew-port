@@ -81,7 +81,7 @@ try {
   pass('friend votes; host sees it live')
 
   await host.locator('button.vote').first().click()
-  await host.getByRole('button', { name: /Demo: add 4 sample/ }).click()
+  await host.getByRole('button', { name: /add 4 sample votes/ }).click()
   await host.getByText(/6 of \d+ voted/).waitFor()
   await shot(host, '06-vote')
   await friend.getByText(/6 of \d+ voted/).waitFor({ timeout: 15000 })

@@ -147,7 +147,7 @@ export default function Join() {
               </div>
             </div>
             <div className="field">
-              <span className="flabel">Allergies (never shown to you)</span>
+              <span className="flabel">Allergies (we hide dishes with these)</span>
               <div className="row" style={{ flexWrap: 'wrap' }}>
                 {['nuts', 'gluten', 'dairy'].map((a) => (
                   <button key={a} className="chip" aria-pressed={d.allergies.includes(a)} style={{ textTransform: 'capitalize' }}

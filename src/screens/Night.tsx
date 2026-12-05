@@ -109,7 +109,9 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
   const voted = new Set(d.votes.map((v) => v.member_id))
   const pending = Math.max(0, n.party_size - d.members.length)
   const url = shareUrl(n.id)
-  const deadline = new Date(n.deadline).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+  const [nowMs] = useState(() => Date.now())
+  const past = new Date(n.deadline).getTime() < nowMs
+  const deadline = past ? 'Host closes it' : `Closes ${new Date(n.deadline).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`
 
   async function act(key: string, fn: () => Promise<unknown>) {
     setBusy(key); setErr(null)
@@ -129,7 +131,7 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
     </div>
 
     <section className="panel" aria-label="Vote">
-      <div className="between" style={{ marginBottom: 4 }}><h2>Where tonight?</h2><span className="muted" style={{ fontSize: '0.92rem' }}>Closes {deadline}</span></div>
+      <div className="between" style={{ marginBottom: 4 }}><h2>Where tonight?</h2><span className="muted" style={{ fontSize: '0.92rem' }}>{deadline}</span></div>
       {n.shortlist.map((bid) => {
         const b = brewery(bid)!
         const fit = breweryFit(b, menu, d.crew)
@@ -141,7 +143,7 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
               <span><span className="name">{b.name}</span> <span className="area">· {b.area}</span></span>
               <span className="mine-row">{myVote === bid && <span className="mine">Your vote</span>}<strong style={{ fontVariantNumeric: 'tabular-nums' }}>{c}</strong></span>
             </div>
-            <div className="track"><motion.div className="fill" initial={{ width: 0 }} animate={{ width: `${(c / max) * 100}%` }} transition={{ type: 'spring', stiffness: 200, damping: 26 }} /></div>
+            <div className="track"><motion.div className="fill" style={{ transformOrigin: 'left' }} initial={{ scaleX: 0 }} animate={{ scaleX: c / max }} transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }} /></div>
             <span className="why">{d.crew.length > 1 ? `Matches ${fit.fans} of ${fit.of} taste cards` : 'Fits your taste card'}{b.tonight ? ` · ${b.tonight.toLowerCase()}` : ''}</span>
           </button>
         )
@@ -158,7 +160,7 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
       <h3>You're the host</h3>
       <p className="muted" style={{ fontSize: '0.95rem' }}>Close the vote when enough people are in. Ties go to the better taste match.</p>
       <button className="btn btn-dark btn-block" disabled={!!busy || d.votes.length === 0} onClick={() => act('close', () => rpc('close_vote', { p_night: n.id }))}>{busy === 'close' ? 'Closing…' : 'Close the vote'}</button>
-      <button className="linkbtn" disabled={!!busy} onClick={() => act('demo', () => rpc('demo_fill', { p_night: n.id }))}>Demo: add 4 sample friends' votes</button>
+      <button className="linkbtn" style={{ color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.88rem' }} disabled={!!busy} onClick={() => act('demo', () => rpc('demo_fill', { p_night: n.id }))}>Rehearsal only: add 4 sample votes</button>
     </section>}
   </>
 }
@@ -300,7 +302,7 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast }: { d: Data; me?: M
               <span className="sub">{mine ? 'You' : l.member_name}{l.round > 0 ? ` · round ${l.round}` : ''}</span>
               <span className="side">
                 <span className={`status s-${l.status}`}>{STATUS_WORD[l.status]}</span>
-                {(mine || isHost) && (l.status === 'pre' || l.status === 'sent') && <button className="linkbtn" style={{ padding: 0, minHeight: 32, fontSize: '0.85rem' }} onClick={() => remove(l)}>Remove</button>}
+                {(mine || isHost) && (l.status === 'pre' || l.status === 'sent') && <button className="linkbtn" style={{ padding: '0 4px', minHeight: 44, fontSize: '0.88rem' }} onClick={() => remove(l)}>Remove</button>}
               </span>
             </motion.div>
           )

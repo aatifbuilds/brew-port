@@ -103,7 +103,7 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
         <span className="logo" style={{ fontSize: '1.6rem' }}>Brew<span>Port</span> for breweries</span>
         <p className="muted" style={{ marginBottom: 18 }}>{b.name} · {b.area}</p>
         <div className="navs stack" style={{ gap: 4 }}>
-          {['Tonight', 'Bookings', 'Menu and launches', 'Events', 'Guests and passports', 'Brewery page'].map((x, i) => <span key={x} className={`navitem${i === 0 ? ' on' : ''}`} aria-current={i === 0 ? 'page' : undefined}>{x}</span>)}
+          {['Tonight', 'Bookings', 'Menu and launches', 'Events', 'Guests and passports', 'Brewery page'].map((x, i) => <span key={x} className={`navitem${i === 0 ? ' on' : ''}`} aria-current={i === 0 ? 'page' : undefined}>{x}{i > 0 && <span className="soon">Later</span>}</span>)}
         </div>
         {staffOf.length > 1 && <select className="input" style={{ marginTop: 16 }} value={bid} onChange={(e) => onSwitch(e.target.value)} aria-label="Switch brewery">{staffOf.map((s) => <option key={s} value={s}>{brewery(s)?.name}</option>)}</select>}
         <div style={{ marginTop: 'auto' }} className="stack">
