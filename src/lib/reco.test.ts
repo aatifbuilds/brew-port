@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allowed, recommend, tasteMatch, tasteSummary, tier } from './reco'
+import { allowed, breweryFit, recommend, tasteMatch, tasteSummary, tier, zeroProofFit } from './reco'
 import type { MenuItem, Profile } from './types'
 
 const item = (o: Partial<MenuItem>): MenuItem => ({
@@ -63,5 +63,28 @@ describe('taste and tiers', () => {
     expect(tier([{ brewery_id: 'a' }, { brewery_id: 'a' }, { brewery_id: 'b' }]).name).toBe('Explorer')
     expect(tier(['a', 'b', 'c'].map((brewery_id) => ({ brewery_id }))).name).toBe('Regular')
     expect(tier('abcdefgh'.split('').map((brewery_id) => ({ brewery_id }))).name).toBe('Local')
+  })
+})
+
+describe('brewery fit', () => {
+  const brew = (id: string) => ({ id, name: id, area: 'A', tagline: '', vibe: [], price_band: 2, hours: '', tonight: null, brand: { bg: '', ink: '', accent: '', motif: 'dots' as const, mark: '' }, cutoff_minutes: 30, sort: 0 })
+  // "hoppy" has a perfect beer for the drinker and nothing else; "garden" has zero-proof drinks and veg dishes.
+  const menu = [
+    item({ id: 'h1', brewery_id: 'hoppy', kind: 'beer', fruity: 5, sour: 3, bitter: 1, roasty: 0 }),
+    item({ id: 'g1', brewery_id: 'garden', kind: 'soft' }), item({ id: 'g2', brewery_id: 'garden', kind: 'soft' }),
+    item({ id: 'g3', brewery_id: 'garden', kind: 'food' }), item({ id: 'g4', brewery_id: 'garden', kind: 'food' }), item({ id: 'g5', brewery_id: 'garden', kind: 'food' }),
+    item({ id: 'g6', brewery_id: 'garden', kind: 'food', diet: 'nonveg' }),
+  ]
+  const zoya = person({ no_alcohol: true, diet: 'veg' })
+  it('ranks a non-drinker by zero-proof drinks and dishes, not beer', () => {
+    expect(breweryFit(brew('garden'), menu, [zoya]).score).toBeGreaterThan(breweryFit(brew('hoppy'), menu, [zoya]).score)
+    expect(zeroProofFit(brew('garden'), menu, zoya)).toMatchObject({ drinks: 2, dishes: 3 })
+  })
+  it('ranks a drinker by beer taste', () => {
+    expect(breweryFit(brew('hoppy'), menu, [person()]).score).toBeGreaterThan(breweryFit(brew('garden'), menu, [person()]).score)
+  })
+  it('skips people who joined with just a name', () => {
+    const fit = breweryFit(brew('hoppy'), menu, [person(), person({ taste_set: false })])
+    expect(fit).toMatchObject({ fans: 1, of: 1 })
   })
 })

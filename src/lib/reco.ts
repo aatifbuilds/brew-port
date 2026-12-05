@@ -80,17 +80,35 @@ export function crewTaste(crew: Profile[]): Taste {
   return { fruity: avg('fruity'), sour: avg('sour'), bitter: avg('bitter'), roasty: avg('roasty') }
 }
 
-/** How well a brewery suits a crew: how many members have at least one beer they'd love there. */
+/** What a brewery has for someone who isn't drinking alcohol: zero-proof drinks and dishes they can eat. */
+export function zeroProofFit(brewery: Brewery, menu: MenuItem[], p: Pick<Profile, 'diet' | 'allergies' | 'adult' | 'no_alcohol'>): { drinks: number; dishes: number; score: number } {
+  const items = menu.filter((m) => m.brewery_id === brewery.id)
+  const drinks = items.filter((i) => i.kind === 'soft').length
+  const dishes = items.filter((i) => i.kind === 'food' && allowed(i, p)).length
+  return { drinks, dishes, score: Math.min(100, 40 + drinks * 10 + dishes * 4) }
+}
+
+const notDrinking = (c: Pick<Profile, 'adult' | 'no_alcohol'>) => c.no_alcohol || !c.adult
+
+/** How well a brewery suits a crew. Drinkers count by their best beer match; non-drinkers by the
+ *  zero-proof drinks and dishes they can have. People who joined with just a name (no taste) are skipped:
+ *  `of` is how many taste cards were counted. */
 export function breweryFit(brewery: Brewery, menu: MenuItem[], crew: Profile[]): { fans: number; of: number; score: number } {
   const beers = menu.filter((m) => m.brewery_id === brewery.id && m.kind === 'beer')
-  const of = crew.length || 1
-  let fans = 0, total = 0
+  let fans = 0, total = 0, of = 0
   for (const c of crew) {
+    if (notDrinking(c)) {
+      const z = zeroProofFit(brewery, menu, c)
+      total += z.score; of++
+      if (z.drinks >= 2 && z.dishes >= 3) fans++
+      continue
+    }
+    if (c.taste_set === false) continue
     const best = Math.max(0, ...beers.map((b) => tasteMatch(b, c)))
-    total += best
-    if (best >= 80 || c.no_alcohol || !c.adult) fans++
+    total += best; of++
+    if (best >= 80) fans++
   }
-  return { fans, of, score: crew.length ? total / crew.length : 50 }
+  return { fans, of, score: of ? total / of : 50 }
 }
 
 export type TierName = 'Explorer' | 'Regular' | 'Local'

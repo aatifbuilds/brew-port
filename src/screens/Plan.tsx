@@ -62,7 +62,8 @@ export function PlanNew() {
   const nav = useNavigate()
   const [params] = useSearchParams()
   const [today] = useState(() => new Date())
-  const days = [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d })
+  // Two weeks ahead, the same window create_night accepts. Swipe the strip for later days.
+  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d })
   const [title, setTitle] = useState(profile ? (params.get('book') === '1' ? `${profile.name}'s table` : `${profile.name}'s crew`) : 'Friday crew')
   const [date, setDate] = useState(iso(today))
   const [slot, setSlot] = useState('8:30 PM')
@@ -100,9 +101,9 @@ export function PlanNew() {
         <input id="t" className="input" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
       </div>
       <div className="field">
-        <span className="flabel" id="day-l">Day</span>
+        <div className="between"><span className="flabel" id="day-l">Day</span><span className="muted small">{new Date(date + 'T00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</span></div>
         <div className="daygrid" role="group" aria-labelledby="day-l">
-          {days.slice(0, 5).map((d, i) => (
+          {days.map((d, i) => (
             <button key={i} className="daytile" aria-pressed={date === iso(d)} onClick={() => setDate(iso(d))}
               aria-label={d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}>
               <span className="dow">{i === 0 ? 'Today' : d.toLocaleDateString('en-IN', { weekday: 'short' })}</span>

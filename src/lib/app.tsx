@@ -51,6 +51,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setError(/rate limit|429|too many/i.test(msg) ? 'Lots of new guests on this network right now. Wait a minute and try again.' : msg)
       } finally {
         setReady(true)
+        // Set by resetProfile just before the reload: confirm the delete on the fresh Home screen.
+        if (sessionStorage.getItem('pp-deleted')) {
+          sessionStorage.removeItem('pp-deleted')
+          setToast('Your data was deleted')
+          window.setTimeout(() => setToast(null), 3000)
+        }
       }
     })()
   }, [])
@@ -72,15 +78,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     sessionStorage.setItem('pp-deleted', '1')
     window.location.hash = '#/'
     window.location.reload()
-  }, [uid])
+  }, [])
 
   const toast = useCallback((msg: string) => {
     setToast(msg)
     window.setTimeout(() => setToast((m) => (m === msg ? null : m)), 2200)
   }, [])
-  useEffect(() => {
-    if (ready && sessionStorage.getItem('pp-deleted')) { sessionStorage.removeItem('pp-deleted'); toast('Your data was deleted') }
-  }, [ready, toast])
   useEffect(() => {
     const clear = () => setToast(null)
     window.addEventListener('hashchange', clear)

@@ -69,12 +69,6 @@ export default function Brewery() {
         <Link className="btn btn-ghost btn-block" to={`/plan/new?b=${b.id}&book=1`}>Book a table</Link>
       </div>
 
-      {profile && <section className="panel stack" style={{ gap: 0 }}>
-        <div className="between" style={{ paddingBottom: 4 }}><h2 className="h-sec">For you</h2><span className="muted small">From your taste card</span></div>
-        {canDrink && beers.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} />)}
-        {food.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} />)}
-      </section>}
-
       {!canDrink && <section className="panel stack zp-bar" aria-labelledby="zp-h" style={{ gap: 0 }}>
         <div className="stack" style={{ gap: 4, paddingBottom: 6 }}>
           <span className="tag zp-tag">Zero-proof</span>
@@ -83,6 +77,13 @@ export default function Brewery() {
         </div>
         {items.filter((i) => i.kind === 'soft').map((i) => <ItemRow key={i.id} item={i} />)}
       </section>}
+      {profile && profile.taste_set && <section className="panel stack" style={{ gap: 0 }}>
+        <div className="between" style={{ paddingBottom: 4 }}><h2 className="h-sec">For you</h2><span className="muted small">From your taste card</span></div>
+        {canDrink && beers.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} />)}
+        {food.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} />)}
+      </section>}
+      {profile && !profile.taste_set && <Link to={`/join?next=/b/${b.id}`} className="linkbtn small-link">Make your taste card to see picks for you (optional)</Link>}
+
 
       {canDrink && <section className="stack fw-wrap" aria-labelledby="fw-h">
         <div>

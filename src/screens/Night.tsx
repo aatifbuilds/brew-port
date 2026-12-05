@@ -189,7 +189,7 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
               <strong className="vote-count"><CountUp value={c} /></strong>
             </div>
             <div className="track"><motion.div className="fill" style={{ transformOrigin: 'left' }} initial={{ scaleX: 0 }} animate={{ scaleX: c / max }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} /></div>
-            <span className="why">{d.crew.length > 1 ? `Matches ${fit.fans} of ${fit.of} taste cards` : 'Fits your taste card'}{b.tonight ? ` · ${b.tonight.toLowerCase()}` : ''}</span>
+            <span className="why">{[fit.of > 1 ? `Suits ${fit.fans} of ${fit.of} taste cards` : fit.of === 1 && fit.fans ? 'Suits your taste card' : null, b.tonight?.toLowerCase()].filter(Boolean).join(' · ') || b.area}</span>
           </button>
         )
       })}
