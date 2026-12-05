@@ -34,7 +34,7 @@ export function PlanHome() {
           return (
             <Link key={n.id} to={`/n/${n.id}`} className="card-link" aria-label={`${n.title}, ${fmtDate(n.night_date)}, ${STATUS[n.status]}`}>
               <article className="panel row" style={{ padding: 16, gap: 14 }}>
-                {b ? <Label b={b} size={56} /> : <div style={{ width: 56, height: 56, borderRadius: 14, border: '2px dashed var(--faint)' }} />}
+                {b ? <Label b={b} size={56} /> : <div aria-hidden="true" style={{ width: 56, height: 56, borderRadius: 14, border: '2px dashed var(--faint)', display: 'grid', placeItems: 'center', fontFamily: 'var(--display)', fontWeight: 800, fontSize: '1.6rem', color: 'var(--muted)' }}>?</div>}
                 <div className="grow">
                   <h3>{n.title}</h3>
                   <p className="muted" style={{ fontSize: '0.92rem' }}>{fmtDate(n.night_date)} · {n.slot}{b ? ` · ${b.name}` : ''}</p>
@@ -55,12 +55,13 @@ export function PlanNew() {
   const [params] = useSearchParams()
   const [today] = useState(() => new Date())
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d })
-  const [title, setTitle] = useState(profile ? `${profile.name}'s crew` : 'Friday crew')
+  const [title, setTitle] = useState(profile ? (params.get('book') === '1' ? `${profile.name}'s table` : `${profile.name}'s crew`) : 'Friday crew')
   const [date, setDate] = useState(iso(today))
   const [slot, setSlot] = useState('8:30 PM')
   const [size, setSize] = useState(6)
   const ranked = useMemo(() => profile ? [...breweries].sort((a, b) => breweryFit(b, menu, [profile]).score - breweryFit(a, menu, [profile]).score) : breweries, [breweries, menu, profile])
   const pre = params.get('b')
+  const bookOnly = params.get('book') === '1' && !!pre // "Book a table": one brewery, no vote
   const [picks, setPicks] = useState<string[]>(() => {
     const ids = ranked.map((b) => b.id)
     return (pre ? [pre, ...ids.filter((i) => i !== pre)] : ids).slice(0, 3)
@@ -74,7 +75,8 @@ export function PlanNew() {
   async function create() {
     setBusy(true); setErr(null)
     try {
-      const id = await rpc<string>('create_night', { p_title: title.trim() || 'Crew night', p_date: date, p_slot: slot, p_size: size, p_shortlist: picks })
+      const id = await rpc<string>('create_night', { p_title: title.trim() || 'Crew night', p_date: date, p_slot: slot, p_size: size, p_shortlist: bookOnly ? [pre] : picks })
+      if (bookOnly) await rpc('close_vote', { p_night: id }) // straight to the booking form
       nav(`/n/${id}`, { replace: true })
     } catch (e) { setErr((e as Error).message); setBusy(false) }
   }
@@ -82,7 +84,7 @@ export function PlanNew() {
   return (
     <Screen>
       <TopBar right={<Link to="/plan" className="linkbtn">Cancel</Link>} />
-      <h1>New night</h1>
+      <h1>{bookOnly ? `Book ${brewery(pre)?.name ?? 'a table'}` : 'New night'}</h1>
       <div className="field">
         <label htmlFor="t">Name the night</label>
         <input id="t" className="input" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -99,12 +101,12 @@ export function PlanNew() {
       <div className="field">
         <span className="flabel">How many of you</span>
         <div className="row panel" style={{ padding: 8, justifyContent: 'space-between' }}>
-          <button className="btn btn-ghost btn-small" onClick={() => setSize(Math.max(2, size - 1))} aria-label="Fewer people">−</button>
+          <button className="btn btn-ghost btn-small" onClick={() => setSize(Math.max(2, size - 1))} aria-label="Fewer people" style={{ fontSize: '1.6rem', minWidth: 52 }}>−</button>
           <strong style={{ fontFamily: 'var(--display)', fontSize: '2rem', fontVariantNumeric: 'tabular-nums' }} aria-live="polite">{size}</strong>
-          <button className="btn btn-ghost btn-small" onClick={() => setSize(Math.min(30, size + 1))} aria-label="More people">+</button>
+          <button className="btn btn-ghost btn-small" onClick={() => setSize(Math.min(30, size + 1))} aria-label="More people" style={{ fontSize: '1.6rem', minWidth: 52 }}>+</button>
         </div>
       </div>
-      <div className="stack">
+      {!bookOnly && <div className="stack">
         <div className="between"><h2>Shortlist</h2><span className="muted" style={{ fontSize: '0.9rem' }}>{picks.length} of 3 · tap to swap</span></div>
         <p className="muted" style={{ fontSize: '0.95rem' }}>Ranked by your taste. Once friends join, the vote shows how many taste cards each one fits.</p>
         {ranked.map((b) => {
@@ -118,10 +120,10 @@ export function PlanNew() {
             </button>
           )
         })}
-      </div>
+      </div>}
       {err && <p className="error" role="alert">{err}</p>}
-      <button className="btn btn-primary btn-block" disabled={busy || picks.length === 0} onClick={create} style={{ position: 'sticky', bottom: 'calc(env(safe-area-inset-bottom) + 84px)' }}>
-        {busy ? 'Creating…' : `Start the vote${brewery(picks[0]) ? '' : ''}`}
+      <button className="btn btn-primary btn-block" disabled={busy || picks.length === 0} onClick={create} style={{ position: 'sticky', bottom: 'calc(env(safe-area-inset-bottom) + 84px)', boxShadow: '0 -12px 24px 6px var(--ground)' }}>
+        {busy ? 'Creating…' : bookOnly ? 'Continue to booking' : 'Start the vote'}
       </button>
     </Screen>
   )

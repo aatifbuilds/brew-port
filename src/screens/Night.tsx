@@ -1,17 +1,17 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Avatar, InkStamp, Label, Spinner } from '../components/craft'
 import { Screen, Sheet, TopBar } from '../components/Shell'
 import { useApp } from '../lib/app'
 import { useLive } from '../lib/live'
 import { allowed, breweryFit, recommend, rupees } from '../lib/reco'
 import { rpc, supabase } from '../lib/supabase'
-import type { Booking, Member, MenuItem, Night as NightT, OrderLine, Profile, Stamp, Vote } from '../lib/types'
+import type { Booking, Member, MenuItem, Night as NightT, OrderLine, Profile, Stamp, TableCall, Vote } from '../lib/types'
 import { ItemRow } from './Brewery'
 import { fmtDate } from '../lib/format'
 
-interface Data { night: NightT | null; members: Member[]; votes: Vote[]; booking: Booking | null; lines: OrderLine[]; crew: Profile[]; stamps: Stamp[] }
+interface Data { night: NightT | null; members: Member[]; votes: Vote[]; booking: Booking | null; lines: OrderLine[]; crew: Profile[]; stamps: Stamp[]; calls: TableCall[] }
 
 const shareUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/n/${id}`
 const STATUS_WORD: Record<OrderLine['status'], string> = { pre: 'Pre-order', sent: 'Sent to bar', preparing: 'Preparing', served: 'Served' }
@@ -27,7 +27,7 @@ export default function Night() {
   const { data, reload, error: loadError } = useLive<Data>(async () => {
     const n = await supabase.from('nights').select('*').eq('id', id).maybeSingle()
     if (n.error) throw n.error
-    if (!n.data) return { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [] }
+    if (!n.data) return { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [], calls: [] }
     const [m, v, b] = await Promise.all([
       supabase.from('night_members').select('*').eq('night_id', id).order('joined_at'),
       supabase.from('votes').select('*').eq('night_id', id),
@@ -37,12 +37,13 @@ export default function Night() {
     if (sub) throw sub
     const members = (m.data ?? []) as Member[]
     const ids = members.map((x) => x.user_id).filter(Boolean) as string[]
-    const [p, l, s] = await Promise.all([
+    const [p, l, s, c] = await Promise.all([
       ids.length ? supabase.from('profiles').select('*').in('id', ids) : Promise.resolve({ data: [] }),
       b.data ? supabase.from('order_lines').select('*').eq('booking_id', b.data.id).order('created_at') : Promise.resolve({ data: [] }),
       supabase.from('stamps').select('*').eq('night_id', id),
+      b.data ? supabase.from('table_calls').select('*').eq('booking_id', b.data.id).is('done_at', null) : Promise.resolve({ data: [] }),
     ])
-    return { night: n.data as NightT, members, votes: (v.data ?? []) as Vote[], booking: (b.data as Booking) ?? null, lines: (l.data ?? []) as OrderLine[], crew: (p.data ?? []) as Profile[], stamps: (s.data ?? []) as Stamp[] }
+    return { night: n.data as NightT, members, votes: (v.data ?? []) as Vote[], booking: (b.data as Booking) ?? null, lines: (l.data ?? []) as OrderLine[], crew: (p.data ?? []) as Profile[], stamps: (s.data ?? []) as Stamp[], calls: (c.data ?? []) as TableCall[] }
   }, [
     { table: 'nights', filter: `id=eq.${id}` },
     { table: 'night_members', filter: `night_id=eq.${id}` },
@@ -50,6 +51,7 @@ export default function Night() {
     { table: 'bookings', filter: `night_id=eq.${id}` },
     { table: 'order_lines' },
     { table: 'stamps' },
+    { table: 'table_calls' },
   ], [id])
 
   // Not a member yet: show who invited you, then join.
@@ -102,6 +104,8 @@ export default function Night() {
 }
 
 function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: string; reload: () => void }) {
+  const [params] = useSearchParams()
+  const rehearse = params.has('rehearse')
   const { brewery, menu, toast } = useApp()
   const n = d.night!
   const [busy, setBusy] = useState<string | null>(null)
@@ -144,8 +148,8 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
           <button key={bid} className={`vote${bid === top && c > 0 ? ' lead' : ''}`} disabled={!!busy}
             onClick={() => act('vote', () => rpc('cast_vote', { p_night: n.id, p_brewery: bid }))} aria-pressed={myVote === bid}>
             <div className="between">
-              <span><span className="name">{b.name}</span> <span className="area">· {b.area}</span></span>
-              <span className="mine-row">{myVote === bid && <span className="mine">Your vote</span>}<strong style={{ fontVariantNumeric: 'tabular-nums' }}>{c}</strong></span>
+              <span><span className="name">{b.name}</span><span className="area" style={{ display: 'block', fontSize: '0.92rem' }}>{b.area}</span></span>
+              <span className="mine-row">{myVote === bid && <span className="mine">✓ You</span>}<strong style={{ fontVariantNumeric: 'tabular-nums', fontSize: '1.15rem' }}>{c}</strong></span>
             </div>
             <div className="track"><motion.div className="fill" style={{ transformOrigin: 'left' }} initial={{ scaleX: 0 }} animate={{ scaleX: c / max }} transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }} /></div>
             <span className="why">{d.crew.length > 1 ? `Matches ${fit.fans} of ${fit.of} taste cards` : 'Fits your taste card'}{b.tonight ? ` · ${b.tonight.toLowerCase()}` : ''}</span>
@@ -164,7 +168,7 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
       <h3>You're the host</h3>
       <p className="muted" style={{ fontSize: '0.95rem' }}>Close the vote when enough people are in. Ties go to the better taste match.</p>
       <button className="btn btn-dark btn-block" disabled={!!busy || d.votes.length === 0} onClick={() => act('close', () => rpc('close_vote', { p_night: n.id }))}>{busy === 'close' ? 'Closing…' : 'Close the vote'}</button>
-      <button className="linkbtn" style={{ color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.88rem' }} disabled={!!busy} onClick={() => act('demo', () => rpc('demo_fill', { p_night: n.id }))}>Rehearsal only: add 4 sample votes</button>
+      {rehearse && <button className="linkbtn" style={{ color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.88rem' }} disabled={!!busy} onClick={() => act('demo', () => rpc('demo_fill', { p_night: n.id }))}>Rehearsal: add 4 practice votes</button>}
     </section>}
   </>
 }
@@ -218,6 +222,10 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
   const b = brewery(bk.brewery_id)!
   const [sheet, setSheet] = useState(false)
   const [busy, setBusy] = useState(false)
+  // Optimistic +1/−1 per item so the stepper answers instantly; cleared when fresh lines arrive.
+  const [delta, setDelta] = useState<Record<string, number>>({})
+  const [seenLines, setSeenLines] = useState(d.lines)
+  if (seenLines !== d.lines) { setSeenLines(d.lines); setDelta({}) }
   const live = bk.status === 'seated'
   const closed = bk.status === 'closed' || n.status === 'done'
   const code = bk.id.slice(0, 6).toUpperCase()
@@ -229,14 +237,34 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
   } : { beer: [], food: [] }
   const canDrink = !!profile && profile.adult && !profile.no_alcohol
 
+  const mineOf = (itemId: string) => d.lines.filter((l) => l.member_id === me?.id && l.item_id === itemId)
+  const countOf = (itemId: string) => Math.max(0, mineOf(itemId).reduce((s, l) => s + l.qty, 0) + (delta[itemId] ?? 0))
+  const removable = (itemId: string) => mineOf(itemId).filter((l) => l.status === 'pre' || l.status === 'sent').sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+
   async function add(i: MenuItem) {
-    setBusy(true)
-    try { await rpc('add_order', { p_booking: bk.id, p_item: i.id, p_qty: 1 }); toast(`${i.name} ${live ? 'sent to the bar' : 'added to the pass'}`); reload() }
-    catch (e) { toast((e as Error).message) } finally { setBusy(false) }
+    const first = countOf(i.id) === 0
+    setBusy(true); setDelta((x) => ({ ...x, [i.id]: (x[i.id] ?? 0) + 1 }))
+    try { await rpc('add_order', { p_booking: bk.id, p_item: i.id, p_qty: 1 }); if (first && !sheet) toast(`${i.name} ${live ? 'sent to the bar' : 'added to the pass'}`); reload() }
+    catch (e) { setDelta((x) => ({ ...x, [i.id]: (x[i.id] ?? 0) - 1 })); toast((e as Error).message) } finally { setBusy(false) }
+  }
+  async function removeOne(itemId: string) {
+    const l = removable(itemId)
+    if (!l) { toast('That one is already with the kitchen'); return }
+    setBusy(true); setDelta((x) => ({ ...x, [itemId]: (x[itemId] ?? 0) - l.qty }))
+    try { await rpc('remove_order', { p_line: l.id }); reload() }
+    catch (e) { setDelta((x) => ({ ...x, [itemId]: (x[itemId] ?? 0) + l.qty })); toast((e as Error).message) } finally { setBusy(false) }
   }
   async function remove(l: OrderLine) {
-    try { await rpc('remove_order', { p_line: l.id }); reload() } catch (e) { toast((e as Error).message) }
+    setBusy(true)
+    try { await rpc('remove_order', { p_line: l.id }); reload() } catch (e) { toast((e as Error).message) } finally { setBusy(false) }
   }
+  const openCall = (reason: string) => d.calls.find((c) => c.reason === reason)
+  async function call(reason: 'water' | 'help' | 'bill') {
+    setBusy(true)
+    try { await rpc('call_staff', { p_booking: bk.id, p_reason: reason }); toast(reason === 'bill' ? 'Bill requested. Staff are on their way.' : 'Staff are on their way.'); reload() }
+    catch (e) { toast((e as Error).message) } finally { setBusy(false) }
+  }
+  const rowProps = (i: MenuItem) => ({ onAdd: () => add(i), count: countOf(i.id), onRemove: removable(i.id) ? () => removeOne(i.id) : undefined, busy })
   async function sameAgain() {
     // Repeat exactly my latest batch of drinks. Every order action carries one batch id,
     // so a repeat copies the last repeat, never the whole history.
@@ -262,6 +290,13 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
     return { m, lines, total: lines.reduce((s, l) => s + (item(l.item_id)?.price ?? 0) * l.qty, 0) }
   }).filter((x) => x.lines.length)
   const total = byPerson.reduce((s, x) => s + x.total, 0)
+  // One row per person, item and status: "2 × Paneer tikka · You · Pre-order".
+  const groups = Object.values(d.lines.reduce<Record<string, { key: string; item_id: string; member_id: string | null; member_name: string; status: OrderLine['status']; qty: number; lines: OrderLine[] }>>((acc, l) => {
+    const key = `${l.member_id}|${l.item_id}|${l.status}`
+    acc[key] ??= { key, item_id: l.item_id, member_id: l.member_id, member_name: l.member_name, status: l.status, qty: 0, lines: [] }
+    acc[key].qty += l.qty; acc[key].lines.push(l)
+    return acc
+  }, {}))
   const statusWord = { requested: 'Requested', confirmed: 'Confirmed', seated: 'Seated', closed: 'Closed', declined: 'Declined' }[bk.status]
   const cutoff = (() => { const [t, ap] = n.slot.split(' '); const [h, mm] = t.split(':').map(Number); const H = (h % 12) + (ap === 'PM' ? 12 : 0) - 1; return `${((H + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${H >= 12 ? 'PM' : 'AM'}` })()
 
@@ -284,7 +319,7 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
         <p style={{ fontWeight: 600, fontSize: '1.05rem' }}>{summary || 'Nothing yet. Add the first round below.'}</p>
         <div className="between" style={{ marginTop: 6 }}>
           <p className="muted" style={{ fontSize: '0.88rem' }}>{live ? 'Order from your own phone' : closed ? 'Thanks for coming' : `Picked from everyone's taste cards · edit until ${cutoff}`}</p>
-          <span className="code" aria-label={`Table code ${code}`}>{code}</span>
+          {bk.status === 'requested' ? <span className="muted" style={{ fontSize: '0.85rem' }}>Code after confirming</span> : <span className="code" aria-label={`Table code ${code}`}>{code}</span>}
         </div>
       </div>
     </motion.section>
@@ -293,22 +328,29 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
       <button className="btn btn-primary btn-block" disabled={busy} onClick={() => setSheet(true)}>{live ? 'Order a round' : 'Add a dish to the pass'}</button>
       {live ? <button className="btn btn-ghost btn-block" disabled={busy} onClick={sameAgain}>Same again for me</button>
         : <button className="btn btn-ghost btn-block" onClick={forward}>Forward to the group</button>}
-      {!live && <p className="muted" style={{ fontSize: '0.9rem', textAlign: 'center' }}>Show the code {code} when you arrive. Staff seat the table and your pre-order goes to the bar.</p>}
+      {live && <div className="calls" role="group" aria-label="Call staff">
+        {([['water', 'Water', 'Water coming'], ['help', 'Call staff', 'Staff coming'], ['bill', 'Bring the bill', 'Bill on its way']] as const).map(([r, label, waiting]) => {
+          const open = openCall(r)
+          return <button key={r} className={`btn btn-small ${open ? 'btn-primary' : 'btn-ghost'}`} disabled={busy || !!open} onClick={() => call(r)} aria-pressed={!!open}>{open ? waiting : label}</button>
+        })}
+      </div>}
+      {!live && <p className="muted" style={{ fontSize: '0.9rem', textAlign: 'center' }}>{bk.status === 'requested' ? `Waiting for ${b.name} to confirm. This page updates by itself.` : `Show the code ${code} when you arrive. Staff seat the table and your pre-order goes to the bar.`}</p>}
     </div>}
 
     {d.lines.length > 0 && <section className="panel stack" aria-label="Orders">
       <div className="between"><h2>{live || closed ? 'The table' : 'The pre-order'}</h2><span className="muted" style={{ fontSize: '0.9rem' }}>{d.lines.length} item{d.lines.length === 1 ? '' : 's'}</span></div>
       <AnimatePresence initial={false}>
-        {d.lines.map((l) => {
-          const it = item(l.item_id)
-          const mine = l.member_id === me?.id
+        {groups.map((g) => {
+          const it = item(g.item_id)
+          const mine = g.member_id === me?.id
+          const newest = g.lines[g.lines.length - 1]
           return (
-            <motion.div key={l.id} className="item" layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} style={{ overflow: 'hidden' }}>
-              <span className="nm">{l.qty > 1 ? `${l.qty} × ` : ''}{it?.name}</span>
-              <span className="sub">{mine ? 'You' : l.member_name}{l.round > 0 ? ` · round ${l.round}` : ''}</span>
+            <motion.div key={g.key} className="item" layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} style={{ overflow: 'hidden' }}>
+              <span className="nm">{g.qty > 1 ? `${g.qty} × ` : ''}{it?.name}</span>
+              <span className="sub">{mine ? 'You' : g.member_name}</span>
               <span className="side">
-                <span className={`status s-${l.status}`}>{STATUS_WORD[l.status]}</span>
-                {(mine || isHost) && (l.status === 'pre' || l.status === 'sent') && <button className="linkbtn" style={{ padding: '0 4px', minHeight: 44, fontSize: '0.88rem' }} onClick={() => remove(l)}>Remove</button>}
+                {g.status !== 'pre' && <span className={`status s-${g.status}`}>{STATUS_WORD[g.status]}</span>}
+                {(mine || isHost) && (g.status === 'pre' || g.status === 'sent') && <button className="linkbtn" style={{ padding: '0 4px', minHeight: 44, fontSize: '0.88rem' }} disabled={busy} onClick={() => remove(newest)}>{g.qty > 1 ? 'Remove one' : 'Remove'}</button>}
               </span>
             </motion.div>
           )
@@ -326,11 +368,11 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
 
     <Sheet open={sheet} onClose={() => setSheet(false)} title={live ? 'Order a round' : 'Add to the pass'}>
       <p className="muted" style={{ marginBottom: 10 }}>{d.crew.length > 1 ? `For the table, from ${d.crew.length} taste cards` : 'For you, from your taste card'}</p>
-      {canDrink && crewPicks.beer.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} onAdd={() => add(p.item)} />)}
-      {crewPicks.food.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} onAdd={() => add(p.item)} />)}
+      {canDrink && crewPicks.beer.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} {...rowProps(p.item)} />)}
+      {crewPicks.food.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} {...rowProps(p.item)} />)}
       <h3 style={{ marginTop: 22 }}>Everything else</h3>
       {winnerMenu.filter((i) => !profile || allowed(i, profile)).filter((i) => ![...crewPicks.beer, ...crewPicks.food].some((p) => p.item.id === i.id))
-        .map((i) => <ItemRow key={i.id} item={i} onAdd={() => add(i)} />)}
+        .map((i) => <ItemRow key={i.id} item={i} {...rowProps(i)} />)}
     </Sheet>
   </>
 }

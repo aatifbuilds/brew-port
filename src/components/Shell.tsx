@@ -26,7 +26,6 @@ export function Screen({ children, tabs = true }: { children: ReactNode; tabs?: 
     <div className="app">
       <motion.main className="screen" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}>
         {children}
-        <p className="demo-note">Case-study demo · sample breweries · not a real service</p>
       </motion.main>
       {tabs && <Tabs />}
       <AnimatePresence>

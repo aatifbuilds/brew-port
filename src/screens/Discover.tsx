@@ -48,8 +48,9 @@ export default function Discover() {
               <Label b={b} />
               <div className="stack" style={{ gap: 5 }}>
                 <div className="between"><h2 className="h-card">{b.name}</h2>{i === 0 && profile && <span className="tag amber">Best match</span>}</div>
-                <p className="muted" style={{ fontSize: '0.92rem' }}>{b.area} · {'₹'.repeat(b.price_band)} · {b.hours}</p>
-                {profile && <p style={{ fontSize: '0.92rem', fontWeight: 600, color: fit >= 85 ? 'var(--amber-hi)' : 'var(--text)' }}>{fit >= 85 ? 'Matches your taste card' : fit >= 70 ? 'A few beers you’d like' : 'Worth a try'}</p>}
+                <p className="muted" style={{ fontSize: '0.92rem' }}>{b.area} · <span style={{ whiteSpace: 'nowrap' }}>{'₹'.repeat(b.price_band)}</span></p>
+                <p className="muted" style={{ fontSize: '0.88rem' }}>{b.hours}</p>
+                {profile && <p style={{ fontSize: '0.92rem', fontWeight: 600, color: fit >= 85 ? 'var(--amber-hi)' : 'var(--text)' }}>{fit >= 85 ? 'Matches your taste' : fit >= 70 ? 'Some beers you’d like' : 'Something different'}</p>}
                 {b.tonight && <p style={{ fontSize: '0.9rem' }} className="muted">Tonight: {b.tonight}</p>}
               </div>
             </article>

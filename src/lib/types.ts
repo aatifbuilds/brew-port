@@ -41,4 +41,6 @@ export interface OrderLine {
   qty: number; round: number; status: 'pre' | 'sent' | 'preparing' | 'served'; created_at: string; batch: string | null
 }
 export interface Stamp { id: string; user_id: string; brewery_id: string; stamp_date: string; kind: string; night_id: string | null; created_at: string }
+export interface TableCall { id: string; booking_id: string; member_name: string; reason: 'water' | 'help' | 'bill'; created_at: string; done_at: string | null }
+export interface EventRSVP { event_id: string; user_id: string; code: string; created_at: string }
 export interface EventRow { id: string; brewery_id: string; title: string; kind: string; starts_at: string; price: number; seats_left: number; alcohol: boolean }

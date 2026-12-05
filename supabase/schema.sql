@@ -523,11 +523,94 @@ grant execute on function public.night_preview(uuid), public.create_night(text,d
   public.console_unlock(text,text), public.staff_set_booking(uuid,text), public.staff_set_line(uuid,text)
   to authenticated;
 
+-- ---------- Calls to staff (water, help, the bill) ----------
+create table if not exists public.table_calls (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null references public.bookings(id) on delete cascade,
+  member_name text not null,
+  reason text not null check (reason in ('water','help','bill')),
+  created_at timestamptz not null default now(),
+  done_at timestamptz
+);
+alter table public.table_calls enable row level security;
+drop policy if exists read_calls on public.table_calls;
+create policy read_calls on public.table_calls for select to authenticated using (can_see_booking(booking_id));
+grant select on public.table_calls to authenticated;
+revoke insert, update, delete on public.table_calls from anon, authenticated;
+
+create or replace function public.call_staff(p_booking uuid, p_reason text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare b bookings%rowtype; v_member uuid; v_name text; v_id uuid;
+begin
+  select * into b from bookings where id = p_booking;
+  if b.id is null or b.night_id is null then raise exception 'booking not found'; end if;
+  v_member := my_member(b.night_id);
+  if v_member is null then raise exception 'join the night first'; end if;
+  if b.status <> 'seated' then raise exception 'You can call staff once you are seated.'; end if;
+  if p_reason not in ('water','help','bill') then raise exception 'pick water, help or the bill'; end if;
+  select id into v_id from table_calls where booking_id = p_booking and reason = p_reason and done_at is null;
+  if v_id is not null then return v_id; end if;
+  select name into v_name from night_members where id = v_member;
+  insert into table_calls (booking_id, member_name, reason) values (p_booking, v_name, p_reason) returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.staff_clear_call(p_call uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_brewery text;
+begin
+  select b.brewery_id into v_brewery from table_calls c join bookings b on b.id = c.booking_id where c.id = p_call;
+  if v_brewery is null or not is_staff(v_brewery) then raise exception 'staff only'; end if;
+  update table_calls set done_at = now() where id = p_call and done_at is null;
+end $$;
+
+-- ---------- Event RSVPs ----------
+create table if not exists public.event_rsvps (
+  event_id text not null references public.events(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  code text not null,
+  created_at timestamptz not null default now(),
+  primary key (event_id, user_id)
+);
+alter table public.event_rsvps enable row level security;
+drop policy if exists read_own_rsvps on public.event_rsvps;
+create policy read_own_rsvps on public.event_rsvps for select to authenticated using (user_id = auth.uid());
+grant select on public.event_rsvps to authenticated;
+revoke insert, update, delete on public.event_rsvps from anon, authenticated;
+
+create or replace function public.rsvp(p_event text, p_going boolean)
+returns text language plpgsql security definer set search_path = public as $$
+declare e events%rowtype; p profiles%rowtype; v_code text;
+begin
+  if auth.uid() is null then raise exception 'sign in first'; end if;
+  select * into p from profiles where id = auth.uid();
+  if p.id is null then raise exception 'Make your taste card first.'; end if;
+  select * into e from events where id = p_event for update;
+  if e.id is null then raise exception 'event not found'; end if;
+  if not p_going then
+    delete from event_rsvps where event_id = p_event and user_id = auth.uid();
+    if found then update events set seats_left = seats_left + 1 where id = p_event; end if;
+    return null;
+  end if;
+  select code into v_code from event_rsvps where event_id = p_event and user_id = auth.uid();
+  if v_code is not null then return v_code; end if;
+  if e.alcohol and (not p.adult or p.no_alcohol) then raise exception 'This one is a tasting, for 21 and over.'; end if;
+  if e.starts_at < now() - interval '3 hours' then raise exception 'This event has already happened.'; end if;
+  if e.seats_left <= 0 then raise exception 'Sorry, it''s full.'; end if;
+  v_code := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
+  insert into event_rsvps (event_id, user_id, code) values (p_event, auth.uid(), v_code);
+  update events set seats_left = seats_left - 1 where id = p_event;
+  return v_code;
+end $$;
+
+revoke execute on function public.call_staff(uuid,text), public.staff_clear_call(uuid), public.rsvp(text,boolean) from public, anon;
+grant execute on function public.call_staff(uuid,text), public.staff_clear_call(uuid), public.rsvp(text,boolean) to authenticated;
+
 -- ---------- Realtime ----------
 do $$
 declare t text;
 begin
-  foreach t in array array['nights','night_members','votes','bookings','order_lines','stamps'] loop
+  foreach t in array array['nights','night_members','votes','bookings','order_lines','stamps','table_calls','events','event_rsvps'] loop
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table public.%I', t);
     end if;

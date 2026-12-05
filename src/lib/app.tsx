@@ -72,7 +72,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback((msg: string) => {
     setToast(msg)
-    window.setTimeout(() => setToast((m) => (m === msg ? null : m)), 2600)
+    window.setTimeout(() => setToast((m) => (m === msg ? null : m)), 2200)
+  }, [])
+  useEffect(() => {
+    const clear = () => setToast(null)
+    window.addEventListener('hashchange', clear)
+    return () => window.removeEventListener('hashchange', clear)
   }, [])
 
   const value = useMemo<AppState>(() => {

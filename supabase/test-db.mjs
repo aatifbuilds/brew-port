@@ -111,6 +111,13 @@ await as(F, `select add_order($1,'copperline-b4',1,$2)`, [booking, b1])
 await as(F, `select add_order($1,'copperline-b5',1,$2)`, [booking, b1])
 ok((await as(F, `select count(*)::int n from order_lines where batch = $1`, [b1])).rows[0].n === 2, 'one repeat action shares one batch id')
 
+const call = (await as(F, `select call_staff($1,'bill') id`, [booking])).rows[0].id
+ok((await as(F, `select call_staff($1,'bill') id`, [booking])).rows[0].id === call, 'a second bill request reuses the open call')
+ok((await as(S, `select count(*)::int n from table_calls where booking_id = $1 and done_at is null`, [booking])).rows[0].n === 1, 'staff see the open call')
+ok(await fails(X, `select call_staff($1,'water')`, [booking]), 'a stranger cannot call staff for this table')
+ok(await fails(F, `select staff_clear_call($1)`, [call]), 'a guest cannot clear a call')
+await as(S, `select staff_clear_call($1)`, [call])
+ok((await as(F, `select done_at from table_calls where id = $1`, [call])).rows[0].done_at !== null, 'staff clear the call')
 await as(S, `select staff_set_line($1,'preparing')`, [line.id])
 await as(S, `select staff_set_line($1,'served')`, [line.id])
 const hs = (await as(H, `select * from stamps`)).rows, fs = (await as(F, `select * from stamps`)).rows
@@ -129,6 +136,18 @@ ok(!(await fails(X, `select add_order($1,'copperline-s1',1)`, [booking])), 'unde
 
 await as(S, `select staff_set_booking($1,'closed')`, [booking])
 ok((await as(H, `select status from nights where id = $1`, [night])).rows[0].status === 'done', 'closing the table ends the night')
+
+// event RSVPs
+const seats0 = (await as(H, `select seats_left from events where id = 'ev1'`)).rows[0].seats_left
+const code = (await as(H, `select rsvp('ev1', true) c`)).rows[0].c
+ok(/^[0-9A-F]{6}$/.test(code), `RSVP returns a ticket code (${code})`)
+ok((await as(H, `select rsvp('ev1', true) c`)).rows[0].c === code, 'RSVP twice keeps one ticket')
+ok((await as(H, `select seats_left from events where id = 'ev1'`)).rows[0].seats_left === seats0 - 1, 'RSVP takes one seat')
+ok((await as(F, `select count(*)::int n from event_rsvps`)).rows[0].n === 0, 'tickets are private')
+ok(await fails(X, `select rsvp('ev3', true)`), 'under-age guest cannot RSVP to a tasting')
+await as(H, `select rsvp('ev1', false)`)
+ok((await as(H, `select seats_left from events where id = 'ev1'`)).rows[0].seats_left === seats0, 'cancelling gives the seat back')
+ok(await fails(H, `insert into event_rsvps values ('ev2', $1, 'X')`, [H]), 'cannot write RSVPs directly')
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASS')
 process.exit(failures ? 1 : 0)
