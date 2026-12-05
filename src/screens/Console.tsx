@@ -194,14 +194,16 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
                   {(selected.taste_mix.veg ?? 0) > 0 && <p className="meta-line">{selected.taste_mix.veg} vegetarian{selected.taste_mix.no_alcohol ? ` · ${selected.taste_mix.no_alcohol} not drinking` : ''}</p>}
                   {selLines.length === 0 && <p className="meta-line">No orders yet.</p>}
                   {selLines.map((l) => {
-                    const nextS = l.status === 'sent' ? ['preparing', 'Start'] : l.status === 'preparing' ? ['served', 'Served'] : null
+                    // Show the current status AND the next step as a verb: a one-word "Served" button read like a status.
+                    const nextS = l.status === 'sent' ? ['preparing', 'Start preparing'] : l.status === 'preparing' ? ['served', 'Mark served'] : null
+                    const label = { pre: 'Waits for seating', sent: 'New', preparing: 'Preparing', served: 'Served' }[l.status]
                     return (
                       <div key={l.id} className="item">
                         <span className="nm">{l.qty > 1 ? `${l.qty} × ` : ''}{item(l.item_id)?.name}</span>
                         <span className="sub">{l.member_name}{l.round ? ` · round ${l.round}` : ' · pre-order'}</span>
                         <span className="side">
-                          {nextS ? <button className="btn btn-primary btn-small" disabled={!!busy || selected.status !== 'seated'} onClick={() => act(l.id, () => rpc('staff_set_line', { p_line: l.id, p_status: nextS[0] }))}>{nextS[1]}</button>
-                            : <span className={`status s-${l.status}`}>{l.status === 'pre' ? 'Waits for seating' : 'Served'}</span>}
+                          <span className={`status s-${l.status}`}>{label}</span>
+                          {nextS && <button className="btn btn-primary btn-small" disabled={!!busy || selected.status !== 'seated'} onClick={() => act(l.id, () => rpc('staff_set_line', { p_line: l.id, p_status: nextS[0] }))}>{nextS[1]}</button>}
                         </span>
                       </div>
                     )
