@@ -39,7 +39,9 @@ export default function Brewery() {
 
   const beers = profile ? recommend(items, profile, { kind: 'beer' }) : []
   const food = profile ? recommend(items, profile, { kind: 'food', tableBeers: beers.slice(0, 1).map((p) => p.item) }) : []
-  const shown = items.filter((i) => i.kind === tab && (!profile || allowed(i, profile) || i.kind !== 'beer'))
+  const canSeeBeer = !profile || (profile.adult && !profile.no_alcohol)
+  const active = !canSeeBeer && tab === 'beer' ? 'food' : tab
+  const shown = items.filter((i) => i.kind === active && (!profile || allowed(i, profile) || i.kind !== 'beer'))
   const ev = events.filter((e) => e.brewery_id === b.id)
   const canDrink = !profile || (profile.adult && !profile.no_alcohol)
 
@@ -70,8 +72,8 @@ export default function Brewery() {
         <h2>Full menu</h2>
         <div className="seg" role="group" aria-label="Menu section">
           {canDrink && <button aria-pressed={tab === 'beer'} onClick={() => setTab('beer')}>On tap</button>}
-          <button aria-pressed={tab === 'food'} onClick={() => setTab('food')}>Food</button>
-          <button aria-pressed={tab === 'soft'} onClick={() => setTab('soft')}>Zero-proof</button>
+          <button aria-pressed={active === 'food'} onClick={() => setTab('food')}>Food</button>
+          <button aria-pressed={active === 'soft'} onClick={() => setTab('soft')}>Zero-proof</button>
         </div>
         <div>{shown.map((i) => <ItemRow key={i.id} item={i} why={profile && i.kind === 'food' && !allowed(i, profile) ? 'Not for you: diet or allergy' : undefined} />)}</div>
       </section>

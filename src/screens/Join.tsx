@@ -168,7 +168,7 @@ export default function Join() {
               <p className="muted" style={{ fontSize: '0.92rem' }}>{d.diet === 'veg' ? 'Vegetarian' : d.diet === 'egg' ? 'Egg + veg' : 'Eats everything'} · spice {['mild', 'medium', 'hot', 'Andhra-hot'][d.spice]}{d.allergies.length ? ` · no ${d.allergies.join(', ')}` : ''}</p>
             </div>
             <button className="btn btn-primary btn-block" onClick={() => nav(next, { replace: true })}>{fromLink ? 'Go to the vote' : 'Find a brewery'}</button>
-            {profile && <button className="linkbtn" onClick={() => { setStep('quiz'); setQ(0) }}>Retake the quiz</button>}
+            {profile && d.adult && <button className="linkbtn" onClick={() => { setD({ ...d, no_alcohol: false }); setStep('quiz'); setQ(0) }}>Retake the quiz</button>}
           </>}
         </motion.div>
       </AnimatePresence>
