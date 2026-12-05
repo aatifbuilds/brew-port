@@ -1,0 +1,22 @@
+// A friend on another phone opens the night link, makes a taste card and votes.
+// node e2e/friend.mjs <night url> <name> <vote index> [add-dish]
+import { chromium } from './pw.mjs'
+const [url, name, idx = '0', extra] = process.argv.slice(2)
+const browser = await chromium.launch()
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage()
+await page.goto(url)
+await page.getByRole('button', { name: 'Join the vote' }).click()
+await page.getByRole('button', { name: /Start with my taste/ }).click()
+await page.getByLabel('Date of birth').fill('1995-08-20')
+await page.getByRole('button', { name: 'Continue' }).click()
+await page.getByLabel('First name').fill(name)
+await page.getByRole('button', { name: 'Continue' }).click()
+for (const q of ['A little', 'Love it', 'Balanced', 'Either']) await page.getByRole('button', { name: new RegExp(q) }).click()
+await page.getByRole('button', { name: 'Non-veg', exact: true }).click()
+await page.getByRole('button', { name: 'Make my taste card' }).click()
+await page.getByRole('button', { name: 'Go to the vote' }).click()
+await page.getByRole('button', { name: `Join as ${name}` }).click()
+await page.locator('button.vote').nth(Number(idx)).click()
+await page.locator('.mine').waitFor()
+console.log(`${name} joined and voted`)
+await browser.close()
