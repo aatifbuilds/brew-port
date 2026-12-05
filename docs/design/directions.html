@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Brew Port · 3 directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Figtree:wght@400;500;700&family=Unbounded:wght@500;700;900&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,400;1,9..144,600&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --spring: cubic-bezier(.2,.9,.25,1.15); --out: cubic-bezier(.16,1,.3,1); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #e9e6e0; color: #1b1b1b; font: 15px/1.5 Manrope, sans-serif; padding: 32px 24px 80px; }
+  .bar { display: flex; gap: 12px; align-items: center; justify-content: center; margin-bottom: 28px; flex-wrap: wrap; }
+  .bar h1 { font: 700 20px/1.2 Manrope, sans-serif; margin-right: 12px; }
+  .ctl { font: 700 14px Manrope, sans-serif; border: 0; border-radius: 99px; padding: 12px 20px; min-height: 44px; cursor: pointer; background: #1b1b1b; color: #fff; transition: transform .25s var(--spring); }
+  .ctl.alt { background: transparent; color: #1b1b1b; box-shadow: inset 0 0 0 1.5px #1b1b1b; }
+  .ctl:active { transform: scale(.95); }
+  .dirs { display: flex; flex-wrap: wrap; gap: 48px 40px; justify-content: center; }
+  .dir { display: flex; flex-direction: column; gap: 14px; }
+  .pair { display: flex; gap: 14px; }
+  .meta h2 { font: 800 22px/1.2 Manrope, sans-serif; }
+  .meta p { color: #555; max-width: 674px; font-size: 14px; }
+  .meta .words { font-weight: 700; color: #1b1b1b; }
+  .phone { width: 330px; height: 690px; border-radius: 38px; overflow: hidden; position: relative; box-shadow: 0 30px 60px -20px rgba(0,0,0,.35), 0 0 0 8px #141414; flex: none; }
+  .screen { position: absolute; inset: 0; padding: 22px 20px; display: flex; flex-direction: column; overflow: hidden; }
+  .in > * { animation: rise .7s var(--out) both; }
+  .in > *:nth-child(2) { animation-delay: .08s } .in > *:nth-child(3) { animation-delay: .16s } .in > *:nth-child(4) { animation-delay: .24s }
+  .in > *:nth-child(5) { animation-delay: .32s } .in > *:nth-child(6) { animation-delay: .40s } .in > *:nth-child(7) { animation-delay: .48s }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  .tap { transition: transform .3s var(--spring), filter .2s; cursor: pointer; }
+  .tap:active { transform: scale(.95); filter: brightness(.95); }
+  .stamp { position: absolute; opacity: 0; pointer-events: none; }
+  .served .stamp { animation: var(--stamp-anim) both; }
+  @media (prefers-reduced-motion: reduce) { .in > *, .served .stamp { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+  /* ---------- A: Coaster Club ---------- */
+  .A { --red: #e8412c; --bone: #f4efe6; --ink: #1a1714; --teal: #0f6f6a; --sun: #ffc93c; background: var(--bone); color: var(--ink); font-family: Figtree, sans-serif; }
+  .A .logo { font: 800 18px/1 'Bricolage Grotesque'; letter-spacing: -.02em; }
+  .A .logo b { color: var(--red); }
+  .A h3 { font: 800 50px/.92 'Bricolage Grotesque'; letter-spacing: -.035em; margin: 26px 0 14px; }
+  .A h3 em { font-style: normal; color: var(--red); }
+  .A .lede { font-size: 15px; color: #4a3f36; max-width: 28ch; }
+  .A .strips { margin: 22px -20px 0; display: grid; }
+  .A .strip { padding: 13px 20px; display: flex; gap: 10px; justify-content: space-between; align-items: baseline; font: 700 15px Figtree; }
+  .A .strip span { font-weight: 500; opacity: .85; font-size: 13px; }
+  .A .s1 { background: var(--red); color: #fff; } .A .s2 { background: var(--teal); color: #f4efe6; } .A .s3 { background: var(--sun); } .A .s4 { background: var(--ink); color: var(--bone); }
+  .A .btn { margin-top: auto; background: var(--red); color: #fff; border-radius: 99px; text-align: center; padding: 16px; font: 700 16px Figtree; box-shadow: 0 10px 22px -10px rgba(232,65,44,.8); }
+  .A .link { text-align: center; font-weight: 700; padding: 12px; text-decoration: underline; text-underline-offset: 4px; }
+  .A.pass { padding: 0; }
+  .A .head { background: var(--red); color: #fff; padding: 22px 20px 26px; border-radius: 0 0 30px 30px; }
+  .A .head small { font-weight: 700; opacity: .85; }
+  .A .head h4 { font: 800 34px/.95 'Bricolage Grotesque'; letter-spacing: -.03em; margin: 8px 0 10px; }
+  .A .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .A .chip { background: rgba(255,255,255,.18); border-radius: 99px; padding: 4px 11px; font: 600 13px Figtree; }
+  .A .crew { display: flex; padding: 18px 20px 6px; }
+  .A .av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 800 14px 'Bricolage Grotesque'; margin-right: -8px; border: 3px solid var(--bone); }
+  .A .rows { padding: 10px 20px; display: grid; gap: 8px; }
+  .A .row { display: flex; justify-content: space-between; font-size: 15px; padding: 10px 0; border-bottom: 1.5px solid rgba(26,23,20,.1); }
+  .A .row b { font-weight: 700; } .A .row span { color: #6b5d50; }
+  .A .stamp { --stamp-anim: coaster .9s var(--spring); right: 26px; top: 430px; width: 112px; height: 112px; border-radius: 50%; background: var(--sun); color: var(--ink); display: grid; place-items: center; text-align: center; font: 800 13px/1.05 'Bricolage Grotesque'; box-shadow: 0 14px 24px -10px rgba(0,0,0,.45); border: 5px dashed rgba(26,23,20,.25); }
+  @keyframes coaster { 0% { opacity: 0; transform: translate(140px,-80px) rotate(160deg) scale(.6); } 70% { opacity: 1; } 100% { opacity: 1; transform: rotate(-12deg); } }
+
+  /* ---------- B: Night Ticket ---------- */
+  .B { --cobalt: #3a3dff; --night: #0d0d14; --lime: #d6ff3d; --mist: #b9bbd6; background: var(--night); color: #f2f2f7; font-family: 'Instrument Sans', sans-serif; }
+  .B .logo { font: 700 15px/1 Unbounded; letter-spacing: .01em; }
+  .B .logo b { color: var(--lime); }
+  .B h3 { font: 900 40px/1 Unbounded; letter-spacing: -.03em; margin: 30px 0 14px; }
+  .B h3 em { font-style: normal; color: var(--lime); }
+  .B .lede { color: var(--mist); max-width: 30ch; }
+  .B .route { margin: 26px 0 0 8px; border-left: 2px dashed #3a3a52; padding-left: 20px; display: grid; gap: 15px; }
+  .B .stop { position: relative; font-weight: 600; }
+  .B .stop::before { content: ''; position: absolute; left: -27px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--night); border: 2px solid var(--cobalt); }
+  .B .stop:last-child::before { background: var(--lime); border-color: var(--lime); }
+  .B .stop span { display: block; color: var(--mist); font-weight: 400; font-size: 13px; }
+  .B .btn { margin-top: auto; background: var(--cobalt); color: #fff; border-radius: 16px; text-align: center; padding: 17px; font: 700 15px Unbounded; box-shadow: 0 12px 30px -10px rgba(58,61,255,.9); }
+  .B .link { text-align: center; padding: 12px; color: var(--mist); font-weight: 600; }
+  .B .ticket { margin-top: 18px; background: var(--lime); color: var(--night); border-radius: 18px; position: relative; }
+  .B .t-top { padding: 18px 18px 14px; }
+  .B .t-top small { font: 500 11px 'JetBrains Mono'; letter-spacing: .06em; }
+  .B .t-top h4 { font: 900 25px/1.02 Unbounded; letter-spacing: -.02em; margin: 6px 0 12px; }
+  .B .grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; }
+  .B .grid div { font: 500 11px 'JetBrains Mono'; opacity: .7; } .B .grid b { display: block; font: 700 15px 'Instrument Sans'; opacity: 1; color: var(--night); }
+  .B .perf { height: 0; border-top: 2px dashed rgba(13,13,20,.35); margin: 0 14px; position: relative; }
+  .B .perf::before, .B .perf::after { content: ''; position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--night); }
+  .B .perf::before { left: -26px; } .B .perf::after { right: -26px; }
+  .B .t-bot { padding: 14px 18px 16px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  .B .code { font: 500 13px 'JetBrains Mono'; }
+  .B .order { margin-top: 16px; display: grid; gap: 2px; }
+  .B .line { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid #23233a; }
+  .B .line span { color: var(--mist); font-size: 13px; }
+  .B .tag { font: 600 12px Unbounded; color: var(--lime); }
+  .B .stamp { --stamp-anim: neon .8s var(--out); left: 50%; top: 470px; margin-left: -88px; width: 176px; padding: 12px 0; text-align: center; border: 3px solid var(--cobalt); color: var(--cobalt); background: rgba(13,13,20,.92); border-radius: 12px; font: 900 18px Unbounded; box-shadow: 0 0 0 1px #000, 0 18px 40px -8px rgba(58,61,255,.9); }
+  .B .stamp small { display: block; font: 500 10px 'JetBrains Mono'; color: #fff; margin-top: 3px; }
+  @keyframes neon { 0% { opacity: 0; transform: scale(1.8) rotate(-8deg); filter: blur(8px); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; transform: scale(1) rotate(-6deg); } }
+
+  /* ---------- C: Hop Almanac ---------- */
+  .C { --hop: #2f6b3b; --paper: #f7f2e7; --ink: #1f2a1f; --gold: #f2a900; --muted: #5c6a58; background: var(--paper); color: var(--ink); font-family: Manrope, sans-serif; }
+  .C .logo { font: 600 21px/1 Fraunces; font-style: italic; color: var(--hop); }
+  .C h3 { font: 400 46px/1 Fraunces; letter-spacing: -.03em; margin: 30px 0 14px; }
+  .C h3 em { font-style: italic; color: var(--hop); font-weight: 600; }
+  .C .lede { color: var(--muted); max-width: 30ch; }
+  .C .hop { width: 70px; height: auto; position: absolute; right: 26px; top: 500px; }
+  .C .seq { margin-top: 24px; display: grid; gap: 12px; }
+  .C .seq p { display: grid; grid-template-columns: 30px 1fr; font-size: 15px; }
+  .C .seq i { font: italic 600 19px/1.2 Fraunces; color: var(--gold); font-style: italic; }
+  .C .btn { margin-top: auto; background: var(--hop); color: var(--paper); border-radius: 14px; text-align: center; padding: 16px; font: 700 16px Manrope; box-shadow: 0 12px 24px -12px rgba(47,107,59,.9); }
+  .C .link { text-align: center; padding: 12px; color: var(--hop); font-weight: 700; }
+  .C .kick { font: italic 400 15px Fraunces; color: var(--muted); }
+  .C h4 { font: 700 33px/1.02 Fraunces; letter-spacing: -.02em; margin: 6px 0 4px; }
+  .C .where { color: var(--muted); }
+  .C .won { margin: 16px 0 6px; background: var(--hop); color: var(--paper); border-radius: 18px; padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; }
+  .C .won b { font: 700 30px Fraunces; color: var(--gold); }
+  .C .won span { font-size: 14px; max-width: 18ch; }
+  .C .names { font: italic 400 16px/1.5 Fraunces; color: var(--ink); margin: 10px 0; }
+  .C .item { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid rgba(31,42,31,.12); }
+  .C .item span { color: var(--muted); font-size: 13px; }
+  .C .stamp { --stamp-anim: ink 1.1s var(--out); right: 24px; top: 440px; width: 120px; height: 120px; border-radius: 50%; border: 3px solid #a3341f; color: #a3341f; display: grid; place-items: center; text-align: center; font: 700 13px/1.15 Fraunces; mix-blend-mode: multiply; }
+  .C .stamp::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; border: 1px solid #a3341f; }
+  @keyframes ink { 0% { opacity: 0; transform: scale(1.5) rotate(10deg); filter: blur(6px); } 35% { opacity: .95; transform: scale(.94) rotate(-14deg); filter: blur(0); } 100% { opacity: .9; transform: scale(1) rotate(-12deg); } }
+  ::selection { background: #ffc93c; }
+  :focus-visible { outline: 3px solid #3a3dff; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Brew Port · pick a direction</h1>
+  <button class="ctl" id="serve">Serve first round</button>
+  <button class="ctl alt" id="replay">Replay entrance</button>
+</div>
+
+<div class="dirs">
+  <!-- A -->
+  <section class="dir">
+    <div class="pair">
+      <div class="phone"><div class="screen A in">
+        <div class="logo">Brew<b>Port</b></div>
+        <h3>Plan the night, <em>not the table.</em></h3>
+        <p class="lede">Pick a Bengaluru brewery with your crew from one WhatsApp link.</p>
+        <div class="strips">
+          <div class="strip s1">Vote from a link <span>no app, no login</span></div>
+          <div class="strip s2">One table pass <span>everyone pre-orders</span></div>
+          <div class="strip s3">Order from your phone <span>no flagging a waiter</span></div>
+          <div class="strip s4">Collect the stamp <span>one passport</span></div>
+        </div>
+        <div class="btn tap">Make my taste card</div>
+        <div class="link tap">Browse breweries</div>
+      </div></div>
+      <div class="phone"><div class="screen A pass in">
+        <div class="head"><small>Table pass · Confirmed</small><h4>Asha's Friday crew</h4>
+          <div class="chips"><span class="chip">Copperline, Indiranagar</span><span class="chip">Fri 12 Dec · 8:30 PM</span><span class="chip">Table for 6</span></div></div>
+        <div class="crew"><span class="av" style="background:#ffc93c">A</span><span class="av" style="background:#0f6f6a;color:#f4efe6">N</span><span class="av" style="background:#1a1714;color:#f4efe6">R</span><span class="av" style="background:#e8412c;color:#fff">K</span><span class="av" style="background:#ffc93c">M</span><span class="av" style="background:#0f6f6a;color:#f4efe6">D</span></div>
+        <div class="rows">
+          <div class="row"><b>2 × Copper Haze</b><span>Asha, Riya</span></div>
+          <div class="row"><b>Jamun Sour</b><span>Neel</span></div>
+          <div class="row"><b>Paneer tikka</b><span>Meera</span></div>
+          <div class="row"><b>Prawn ghee roast</b><span>Kabir, Dev</span></div>
+        </div>
+        <div class="btn tap" style="margin:auto 20px 22px">Order a round</div>
+        <div class="stamp">COPPERLINE<br>stamped<br>12 · 12</div>
+      </div></div>
+    </div>
+    <div class="meta"><h2>A · Coaster Club</h2><p><span class="words">Loud, social, sunny.</span> Colour-blocked strips like a stack of beer coasters; the stamp is a coaster spun onto the table. Signature: tomato red. Inspired by bar-top coasters and Indian matchbox labels.</p></div>
+  </section>
+
+  <!-- B -->
+  <section class="dir">
+    <div class="pair">
+      <div class="phone"><div class="screen B in">
+        <div class="logo">BREW<b>PORT</b></div>
+        <h3>Plan the night, <em>not the table.</em></h3>
+        <p class="lede">One WhatsApp link takes your crew from "where?" to seated.</p>
+        <div class="route">
+          <div class="stop">Vote from the link<span>No app, no login, no phone number</span></div>
+          <div class="stop">One table pass<span>Everyone adds their dish before you arrive</span></div>
+          <div class="stop">Order from your phone<span>Nobody flags a waiter for six</span></div>
+          <div class="stop">The stamp lands<span>Every brewery on one passport</span></div>
+        </div>
+        <div class="btn tap">Make my taste card</div>
+        <div class="link tap">Browse breweries</div>
+      </div></div>
+      <div class="phone"><div class="screen B in">
+        <div class="logo">BREW<b>PORT</b></div>
+        <div class="ticket">
+          <div class="t-top"><small>ADMIT 6 · CONFIRMED</small><h4>Asha's Friday crew</h4>
+            <div class="grid"><div>VENUE<b>Copperline</b></div><div>DATE<b>Fri 12</b></div><div>TIME<b>8:30 PM</b></div></div></div>
+          <div class="perf"></div>
+          <div class="t-bot"><span>6 pre-orders in</span><span class="code">BP-4K7Q</span></div>
+        </div>
+        <div class="order">
+          <div class="line"><b>2 × Copper Haze</b><span>Asha, Riya</span></div>
+          <div class="line"><b>Jamun Sour</b><span>Neel</span></div>
+          <div class="line"><b>Paneer tikka</b><span>Meera</span></div>
+          <div class="line"><b>Prawn ghee roast</b><span>Kabir, Dev</span></div>
+        </div>
+        <div class="btn tap" style="margin-top:auto">Order a round</div>
+        <div class="stamp">STAMPED<small>COPPERLINE · 12.12</small></div>
+      </div></div>
+    </div>
+    <div class="meta"><h2>B · Night Ticket</h2><p><span class="words">Electric, after-dark, gig-night.</span> The pass is a real tear-off ticket and the home page is a route map; the stamp glows on like a club hand-stamp. Signature: cobalt with a lime ticket. Inspired by gig tickets and metro route maps.</p></div>
+  </section>
+
+  <!-- C -->
+  <section class="dir">
+    <div class="pair">
+      <div class="phone"><div class="screen C in">
+        <div class="logo">Brew Port</div>
+        <h3>Plan the night, <em>not the table.</em></h3>
+        <p class="lede">A brewery your whole crew picked, a table that knows your order, and a stamp for every visit.</p>
+        <div class="seq">
+          <p><i>i.</i><span>Vote from one WhatsApp link</span></p>
+          <p><i>ii.</i><span>Share one table pass, pre-ordered</span></p>
+          <p><i>iii.</i><span>Order from your own phone</span></p>
+          <p><i>iv.</i><span>Collect the brewery's stamp</span></p>
+        </div>
+        <div class="btn tap">Make my taste card</div>
+        <div class="link tap">Browse breweries</div>
+        <svg class="hop" viewBox="0 0 80 110" fill="none" stroke="#2f6b3b" stroke-width="2" aria-hidden="true"><path d="M40 4c0 10-2 14-2 20"/><path d="M38 24c-12 2-18 12-16 22 10 0 16-6 16-22zM38 24c12 2 18 12 16 22-10 0-16-6-16-22z"/><path d="M38 44c-13 2-19 13-17 24 11 0 17-7 17-24zM38 44c13 2 19 13 17 24-11 0-17-7-17-24z"/><path d="M38 66c-11 3-15 14-12 24 9-2 13-9 12-24zM38 66c11 3 15 14 12 24-9-2-13-9-12-24z"/><path d="M38 90c-4 6-2 12 0 16 2-4 4-10 0-16z"/></svg>
+      </div></div>
+      <div class="phone"><div class="screen C in">
+        <p class="kick">Friday, 12 December · table for six</p>
+        <h4>Asha's Friday crew</h4>
+        <p class="where">Copperline Brewing, Indiranagar · 8:30 PM</p>
+        <div class="won"><span>The crew chose Copperline</span><b>4 of 6</b></div>
+        <p class="names">Asha, Neel, Riya, Kabir, Meera and Dev</p>
+        <div>
+          <div class="item"><b>2 × Copper Haze</b><span>Asha, Riya</span></div>
+          <div class="item"><b>Jamun Sour</b><span>Neel</span></div>
+          <div class="item"><b>Paneer tikka</b><span>Meera</span></div>
+          <div class="item"><b>Prawn ghee roast</b><span>Kabir, Dev</span></div>
+        </div>
+        <div class="btn tap" style="margin-top:auto">Order a round</div>
+        <div class="stamp">Copperline<br>Brewing<br><span style="font-weight:400;font-style:italic">visited 12.12</span></div>
+      </div></div>
+    </div>
+    <div class="meta"><h2>C · Hop Almanac</h2><p><span class="words">Warm, crafted, unhurried.</span> An editorial field guide: soft serif type, hand-drawn hops, and the stamp as wet ink that blooms onto the page. Signature: hop green with marigold. Inspired by vintage seed almanacs and Kerala spice-tin labels.</p></div>
+  </section>
+</div>
+
+<script>
+  const screens = [...document.querySelectorAll('.screen')]
+  document.getElementById('serve').onclick = () => screens.forEach((s) => { s.classList.remove('served'); void s.offsetWidth; s.classList.add('served') })
+  document.getElementById('replay').onclick = () => screens.forEach((s) => { s.classList.remove('in', 'served'); void s.offsetWidth; s.classList.add('in') })
+</script>
+</body>
+</html>

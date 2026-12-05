@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Brew Port · Night Ticket system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Instrument+Sans:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root { --out: cubic-bezier(.16,1,.3,1); --spring: cubic-bezier(.2,.9,.25,1.15); }
+  .t-dark { --bg:#0D0D14; --surface:#17172A; --line:#23233A; --text:#F2F2F7; --muted:#B9BBD6; --cobalt:#3A3DFF; --cobalt-text:#8C8EFF; --lime:#D6FF3D; --danger:#FF7A6B; --glow: 0 12px 30px -10px rgb(58 61 255 / .9); }
+  .t-light { --bg:#F5F5FA; --surface:#FFFFFF; --line:#E2E2EE; --text:#0D0D14; --muted:#4B4D68; --cobalt:#2A2DE0; --cobalt-text:#2A2DE0; --lime:#C8F02A; --danger:#C4291A; --glow: 0 10px 22px -12px rgb(42 45 224 / .6); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #c9c9d2; font: 15px/1.5 'Instrument Sans', sans-serif; padding: 28px 16px 60px; color: #0d0d14; }
+  .bar { display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; margin-bottom: 24px; }
+  .bar h1 { font: 700 18px Unbounded; margin-right: 8px; }
+  .ctl { font: 600 14px 'Instrument Sans'; border: 0; border-radius: 99px; padding: 12px 18px; min-height: 44px; background: #0d0d14; color: #fff; cursor: pointer; transition: transform .3s var(--spring); }
+  .ctl:active { transform: scale(.96); }
+  .pair { display: flex; gap: 32px; justify-content: center; flex-wrap: wrap; }
+  .col { display: grid; gap: 10px; justify-items: center; font: 600 14px 'Instrument Sans'; }
+  .phone { width: 330px; height: 820px; border-radius: 38px; overflow: hidden; position: relative; box-shadow: 0 30px 60px -20px rgba(0,0,0,.35), 0 0 0 8px #141414; background: var(--bg); color: var(--text); }
+  .scr { position: absolute; inset: 0; padding: 20px; display: flex; flex-direction: column; gap: 13px; overflow: hidden; }
+  .in > * { animation: rise .6s var(--out) both; }
+  .in > *:nth-child(2){animation-delay:.07s}.in > *:nth-child(3){animation-delay:.14s}.in > *:nth-child(4){animation-delay:.21s}.in > *:nth-child(5){animation-delay:.28s}.in > *:nth-child(6){animation-delay:.35s}
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  ::selection { background: #D6FF3D; color: #0D0D14; }
+  :focus-visible { outline: 3px solid var(--cobalt-text); outline-offset: 3px; }
+  .logo { font: 700 14px Unbounded; } .logo b { color: var(--cobalt-text); }
+  .t-dark .logo b { color: var(--lime); }
+  .lbl { font: 700 13px Unbounded; color: var(--muted); margin-bottom: -6px; }
+  /* buttons */
+  .row { display: flex; gap: 8px; }
+  .btn { flex: 1; border: 0; border-radius: 16px; min-height: 50px; font: 700 14px Unbounded; cursor: pointer; transition: transform .3s var(--spring), filter .2s; }
+  .btn:active { transform: scale(.96); filter: brightness(.95); }
+  .primary { background: var(--cobalt); color: #fff; box-shadow: var(--glow); }
+  .secondary { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .btn[disabled] { opacity: .45; box-shadow: none; cursor: not-allowed; transform: none; }
+  .spin { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .35); border-top-color: #fff; animation: r .8s linear infinite; vertical-align: -3px; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  /* input */
+  .field { display: grid; gap: 6px; }
+  .field label { font-weight: 600; font-size: 13px; }
+  .input { font: 400 15px 'Instrument Sans'; color: var(--text); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; min-height: 46px; transition: border-color .2s; }
+  .input:focus { outline: none; border-color: var(--cobalt-text); }
+  .input.err { border-color: var(--danger); }
+  .msg { color: var(--danger); font-size: 13px; }
+  /* ticket */
+  .ticket { background: var(--lime); color: #0D0D14; border-radius: 18px; }
+  .tt { padding: 14px 16px 12px; }
+  .tt small, .tb .code { font: 500 11px 'JetBrains Mono'; letter-spacing: .06em; color: #3D4A10; }
+  .tt h4 { font: 900 21px/1.05 Unbounded; letter-spacing: -.02em; margin: 4px 0 8px; }
+  .g { display: grid; grid-template-columns: repeat(3,1fr); }
+  .g div { font: 500 10px 'JetBrains Mono'; color: #3D4A10; letter-spacing: .06em; } .g b { display: block; font: 600 14px 'Instrument Sans'; color: #0D0D14; letter-spacing: 0; }
+  .perf { border-top: 2px dashed rgb(13 13 20 / .35); margin: 0 12px; position: relative; }
+  .perf::before, .perf::after { content: ''; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); }
+  .perf::before { left: -23px; } .perf::after { right: -23px; }
+  .tb { padding: 10px 16px 12px; display: flex; justify-content: space-between; font-weight: 600; font-size: 14px; }
+  .count { font-variant-numeric: tabular-nums; }
+  /* list item */
+  .list { background: var(--surface); border-radius: 18px; padding: 2px 14px; }
+  .li { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); gap: 10px; }
+  .li:last-child { border-bottom: 0; }
+  .li b { font-weight: 600; } .li span { color: var(--muted); font-size: 13px; }
+  .li .chip { color: #0D0D14; font-size: 11px; }
+  .li .chip.wait { color: var(--muted); }
+  .chip { font: 700 11px Unbounded; padding: 4px 9px; border-radius: 99px; background: var(--lime); color: #0D0D14; white-space: nowrap; }
+  .chip.wait { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+  /* empty */
+  .empty { text-align: center; padding: 14px 10px; border-radius: 18px; border: 1.5px dashed var(--line); display: grid; gap: 4px; justify-items: center; }
+  .empty h5 { font: 700 14px Unbounded; }
+  .empty p { color: var(--muted); font-size: 13px; max-width: 26ch; }
+  .empty a { color: var(--cobalt-text); font-weight: 600; text-underline-offset: 3px; }
+  /* toast */
+  .toast { position: absolute; left: 20px; right: 20px; bottom: 22px; background: var(--text); color: var(--bg); border-radius: 14px; padding: 13px 16px; font-weight: 600; display: flex; gap: 10px; align-items: center; box-shadow: 0 16px 30px -12px rgb(0 0 0 / .5); transform: translateY(140%); opacity: 0; transition: transform .45s var(--spring), opacity .2s; }
+  .toast.on { transform: none; opacity: 1; }
+  .toast i { width: 10px; height: 10px; border-radius: 50%; background: var(--lime); flex: none; box-shadow: 0 0 0 3px rgb(214 255 61 / .25); }
+  @media (prefers-reduced-motion: reduce) { .in > * { animation: none; } .toast { transition: opacity .15s; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Night Ticket · sample parts</h1>
+  <button class="ctl" id="replay">Replay entrance</button>
+  <button class="ctl" id="add">Add a pre-order</button>
+</div>
+<div class="pair" id="pair"></div>
+
+<template id="tpl">
+  <div class="scr in">
+    <div class="logo">BREW<b>PORT</b></div>
+    <div class="lbl">Buttons</div>
+    <div style="display:grid;gap:8px">
+      <div class="row"><button class="btn primary">Order a round</button><button class="btn secondary">Same again</button></div>
+      <div class="row"><button class="btn primary" disabled>Vote closed</button><button class="btn primary"><span class="spin" aria-label="Sending"></span></button></div>
+    </div>
+    <div class="field"><label>Name the night</label><input class="input" value="Asha's Friday crew"></div>
+    <div class="field"><label>Crew size</label><input class="input err" value="40" inputmode="numeric"><p class="msg">A night holds up to 30 people. Try 30 or fewer.</p></div>
+    <div class="ticket">
+      <div class="tt"><small>ADMIT 6 · CONFIRMED</small><h4>Asha's Friday crew</h4>
+        <div class="g"><div>VENUE<b>Copperline</b></div><div>DATE<b>Fri 12</b></div><div>TIME<b>8:30 PM</b></div></div></div>
+      <div class="perf"></div>
+      <div class="tb"><span><span class="count">6</span> pre-orders in</span><span class="code">BP-4K7Q</span></div>
+    </div>
+    <div class="list">
+      <div class="li"><div><b>2 × Copper Haze</b><br><span>Asha, Riya</span></div><span class="chip">Served</span></div>
+      <div class="li"><div><b>Prawn ghee roast</b><br><span>Kabir, Dev</span></div><span class="chip wait">Kitchen</span></div>
+    </div>
+    <div class="empty"><h5>No stamps yet</h5><p>Your first brewery night puts one here.</p><a href="#">Plan a night</a></div>
+    <div class="toast" role="status"><i></i><span>Jamun Sour added to the pass</span></div>
+  </div>
+</template>
+
+<script>
+  const pair = document.getElementById('pair'), tpl = document.getElementById('tpl')
+  for (const [cls, name] of [['t-dark', 'Dark (default, in the brewery)'], ['t-light', 'Light (daytime planning)']]) {
+    const col = document.createElement('div'); col.className = 'col'
+    const ph = document.createElement('div'); ph.className = 'phone ' + cls; ph.append(tpl.content.cloneNode(true))
+    col.append(ph, name); pair.append(col)
+  }
+  const scrs = [...document.querySelectorAll('.scr')]
+  document.getElementById('replay').onclick = () => scrs.forEach((s) => { s.classList.remove('in'); void s.offsetWidth; s.classList.add('in') })
+  let n = 6
+  document.getElementById('add').onclick = () => {
+    const from = n, to = ++n, t0 = performance.now()
+    const tick = (t) => { const p = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - p, 4)
+      document.querySelectorAll('.count').forEach((c) => c.textContent = Math.round(from + (to - from) * e)); if (p < 1) requestAnimationFrame(tick) }
+    requestAnimationFrame(tick)
+    document.querySelectorAll('.toast').forEach((x) => { x.classList.remove('on'); void x.offsetWidth; x.classList.add('on'); clearTimeout(x._t); x._t = setTimeout(() => x.classList.remove('on'), 2400) })
+  }
+</script>
+</body>
+</html>
