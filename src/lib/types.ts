@@ -46,3 +46,4 @@ export interface Stamp { id: string; user_id: string; brewery_id: string; stamp_
 export interface TableCall { id: string; booking_id: string; member_name: string; reason: 'water' | 'help' | 'bill'; created_at: string; done_at: string | null }
 export interface EventRSVP { event_id: string; user_id: string; code: string; created_at: string }
 export interface EventRow { id: string; brewery_id: string; title: string; kind: string; starts_at: string; price: number; seats_left: number; alcohol: boolean }
+export interface LineShare { line_id: string; member_id: string; created_at: string }
