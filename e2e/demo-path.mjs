@@ -136,11 +136,14 @@ try {
 
   await host.getByRole('button', { name: 'Order a round' }).click()
   await host.getByRole('dialog').locator('.add').first().click()
-  await host.getByText(/sent to the bar/).waitFor()
+  // Inside the sheet the stepper count is the feedback (no toast), so wait for it to read 1.
+  await host.waitForFunction(() => document.querySelector('[role=dialog] .stepper .count')?.textContent.trim() === '1', null, { timeout: 10000 })
   await host.getByRole('button', { name: 'Done' }).click()
   pass('host orders a round from their own phone')
 
-  const myLines = () => host.getByLabel('Orders').locator('.item', { hasText: 'You' }).count()
+  // Rows are grouped per person, item and status ("2 × Hazy IPA"), so add up quantities, not rows.
+  const myLines = async () => (await host.getByLabel('Orders').locator('.item', { hasText: 'You' }).locator('.nm').allTextContents())
+    .reduce((s, t) => s + (Number(t.match(/^(\d+) ×/)?.[1]) || 1), 0)
   await host.getByLabel('Orders').locator('.item', { hasText: 'You' }).first().waitFor()
   const before = await myLines()
   await host.getByRole('button', { name: 'Same again for me' }).click()
@@ -149,7 +152,7 @@ try {
   await host.getByRole('button', { name: 'Same again for me' }).click()
   await host.waitForTimeout(2500)
   const after = await myLines()
-  if (after !== before + 2) throw new Error(`same again: expected ${before + 2} lines, got ${after}`)
+  if (after !== before + 2) throw new Error(`same again: expected ${before + 2} drinks, got ${after}`)
   pass(`"Same again" twice adds exactly one drink each time (${before} -> ${after})`)
 
   await host.getByRole('button', { name: 'Bring the bill' }).click()
@@ -181,7 +184,7 @@ try {
   pass('passport shows the Copperline stamp, tier and next pick')
 
   await row.getByRole('button', { name: 'Close' }).click()
-  await friend.getByText('The bill').waitFor({ timeout: 15000 })
+  await friend.getByRole('heading', { name: 'The bill' }).waitFor({ timeout: 15000 })
   await shot(friend, '13-bill')
   pass('staff closes the table; the bill shows per person')
 
