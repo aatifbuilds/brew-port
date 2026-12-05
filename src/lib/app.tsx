@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ensureSession, supabase } from './supabase'
+import { clearLiveCache } from './live'
 import type { Brewery, EventRow, MenuItem, Profile } from './types'
 
 interface AppState {
@@ -64,6 +65,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const resetProfile = useCallback(async () => {
     if (uid) await supabase.from('profiles').delete().eq('id', uid)
+    clearLiveCache()
     await supabase.auth.signOut()
     localStorage.clear()
     window.location.hash = '#/'

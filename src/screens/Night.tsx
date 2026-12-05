@@ -72,7 +72,7 @@ export default function Night() {
     { table: 'order_lines' },
     { table: 'stamps' },
     { table: 'table_calls' },
-  ], [id])
+  ], [id], import.meta.env.DEV && story ? undefined : `night:${id}:${uid}`)
 
   // Not a member yet: show who invited you, then join.
   useEffect(() => {

@@ -103,6 +103,11 @@ input, textarea { caret-color: var(--cobalt-text); }
 .screen > *:nth-child(5) { animation-delay: 280ms; }
 .screen > *:nth-child(n+6) { animation-delay: 350ms; }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+/* One entrance per visit: blocks that arrive late (data replacing a skeleton) only fade (Screen in Shell.tsx). */
+.screen > [data-late] { animation: fade 180ms ease both; animation-delay: 0ms; }
+/* Skeletons stay invisible for 250ms, so a fast load never flashes one; a slow load still shows it. */
+.screen > [aria-busy='true'], .screen [aria-busy='true'], .screen > .skeleton { animation: fade 200ms ease 250ms both; }
+@keyframes fade { from { opacity: 0; } }
 
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
 .logo { font-family: var(--display); font-weight: 900; font-size: 1.125rem; letter-spacing: -0.02em; text-decoration: none; line-height: 1; display: inline-flex; align-items: center; min-height: 44px; }
@@ -380,7 +385,6 @@ select.input { -webkit-appearance: none; appearance: none; height: 52px; padding
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .screen > * { animation: fade 150ms ease both !important; animation-delay: 0ms !important; }
-  @keyframes fade { from { opacity: 0; } }
 }
 
 /* Long unbroken names wrap instead of pushing the page sideways. */

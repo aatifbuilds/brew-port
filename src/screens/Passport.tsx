@@ -13,7 +13,7 @@ export default function Passport() {
     const { data, error } = await supabase.from('stamps').select('*').order('created_at', { ascending: false })
     if (error) throw error
     return data as Stamp[]
-  }, [{ table: 'stamps', filter: uid ? `user_id=eq.${uid}` : undefined }], [uid])
+  }, [{ table: 'stamps', filter: uid ? `user_id=eq.${uid}` : undefined }], [uid], `passport:${uid}`)
 
   if (!profile) return <Screen><TopBar /><h1>Your passport</h1><p className="lead">Make a taste card to start collecting stamps.</p><Link className="btn btn-primary" to="/join?next=/passport">Make my taste card</Link></Screen>
   if (!stamps) return (

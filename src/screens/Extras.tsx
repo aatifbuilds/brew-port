@@ -21,7 +21,7 @@ export function Events() {
     ])
     if (e.error) throw e.error
     return { events: (e.data ?? []) as EventRow[], rsvps: (r.data ?? []) as EventRSVP[] }
-  }, [{ table: 'events' }, { table: 'event_rsvps' }], [uid])
+  }, [{ table: 'events' }, { table: 'event_rsvps' }], [uid], `events:${uid}`)
 
   if (error && !data) return <Screen><TopBar /><h1>This week</h1><p className="error">{error}</p><button className="btn btn-primary" onClick={reload}>Try again</button></Screen>
   if (!data) return (

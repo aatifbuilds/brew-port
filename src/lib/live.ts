@@ -3,16 +3,25 @@ import { supabase } from './supabase'
 
 export interface Watch { table: string; filter?: string }
 
+// Last data per screen, kept between screens so a revisit draws at once and refreshes quietly.
+const cache = new Map<string, unknown>()
+/** Forget every kept screen (after "Delete my data"). */
+export function clearLiveCache() { cache.clear() }
+
 /**
  * Runs `load`, then runs it again whenever a watched table changes (Supabase Realtime).
  * Changes arrive as a nudge to re-read, so the screen always shows what the database allows
  * this user to see. A 20 s poll backs up a dropped socket on weak venue Wi-Fi.
+ * With a `cacheKey` (include the user id), a revisit starts from the last data instead of a skeleton.
  */
-export function useLive<T>(load: () => Promise<T>, watches: Watch[], deps: unknown[]): { data: T | undefined; error: string | null; reload: () => void } {
-  const [data, setData] = useState<T>()
+export function useLive<T>(load: () => Promise<T>, watches: Watch[], deps: unknown[], cacheKey?: string): { data: T | undefined; error: string | null; reload: () => void } {
+  // Data is stored with the key it belongs to, so a new key never shows the old key's data.
+  const [state, setState] = useState<{ key?: string; data?: T }>(() => ({ key: cacheKey, data: cacheKey ? cache.get(cacheKey) as T | undefined : undefined }))
+  const data = state.key === cacheKey ? state.data : cacheKey ? cache.get(cacheKey) as T | undefined : undefined
   const [error, setError] = useState<string | null>(null)
   const loadRef = useRef(load)
-  useLayoutEffect(() => { loadRef.current = load })
+  const keyRef = useRef(cacheKey)
+  useLayoutEffect(() => { loadRef.current = load; keyRef.current = cacheKey })
   const timer = useRef<number | undefined>(undefined)
   const seq = useRef(0)
 
@@ -20,7 +29,12 @@ export function useLive<T>(load: () => Promise<T>, watches: Watch[], deps: unkno
   const reload = useCallback(() => {
     const mine = ++seq.current
     loadRef.current()
-      .then((d) => { if (mine === seq.current) { setData(d); setError(null) } })
+      .then((d) => {
+        if (mine !== seq.current) return
+        const key = keyRef.current
+        if (key) cache.set(key, d)
+        setState({ key, data: d }); setError(null)
+      })
       .catch((e: Error) => { if (mine === seq.current) setError(e.message) })
   }, [])
 

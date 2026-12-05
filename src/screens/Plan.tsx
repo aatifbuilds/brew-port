@@ -15,12 +15,12 @@ const STATUS: Record<Night['status'], string> = { voting: 'Voting', closed: 'Vot
 const TONE: Record<Night['status'], string> = { voting: 's-sent', closed: 's-pre', booked: 's-served', live: 's-preparing', done: 's-pre' }
 
 export function PlanHome() {
-  const { profile, brewery } = useApp()
+  const { profile, brewery, uid } = useApp()
   const { data: nights, error } = useLive(async () => {
     const { data, error } = await supabase.from('nights').select('*').order('created_at', { ascending: false }).limit(20)
     if (error) throw error
     return data as Night[]
-  }, [{ table: 'nights' }], [])
+  }, [{ table: 'nights' }], [], `plan:${uid}`)
   return (
     <Screen>
       <TopBar right={profile ? `Hi, ${profile.name}` : undefined} />

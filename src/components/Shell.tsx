@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useApp } from '../lib/app'
 
@@ -22,9 +22,24 @@ export function Tabs() {
 
 export function Screen({ children, tabs = true }: { children: ReactNode; tabs?: boolean }) {
   const { toastMsg } = useApp()
+  // One entrance per visit: blocks that arrive after the first 300ms (data replacing a skeleton)
+  // are marked data-late and only fade in. Blocks already on screen are never touched, so nothing replays.
+  const main = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = main.current
+    if (!el) return
+    let obs: MutationObserver | undefined
+    const t = window.setTimeout(() => {
+      obs = new MutationObserver((records) => {
+        for (const r of records) r.addedNodes.forEach((n) => { if (n instanceof HTMLElement) n.setAttribute('data-late', '') })
+      })
+      obs.observe(el, { childList: true })
+    }, 300)
+    return () => { window.clearTimeout(t); obs?.disconnect() }
+  }, [])
   return (
     <div className="app">
-      <motion.main className="screen" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
+      <motion.main ref={main} className="screen" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
         {children}
       </motion.main>
       {tabs && <Tabs />}

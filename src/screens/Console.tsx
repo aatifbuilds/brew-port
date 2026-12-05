@@ -26,7 +26,7 @@ export default function Console() {
   const { data: staffOf, reload: reloadStaff } = useLive(async () => {
     const { data } = await supabase.from('staff').select('brewery_id')
     return (data ?? []).map((r) => r.brewery_id as string)
-  }, [], [uid])
+  }, [], [uid], `staff:${uid}`)
 
   async function unlock() {
     setBusy(true); setErr(null)
@@ -82,7 +82,7 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
       supabase.from('table_calls').select('*').in('booking_id', ids).is('done_at', null).order('created_at'),
     ]) : [{ data: [] }, { data: [] }]
     return { bookings, upcoming, lines: (lr.data ?? []) as OrderLine[], calls: (cr.data ?? []) as TableCall[] }
-  }, [{ table: 'bookings', filter: `brewery_id=eq.${bid}` }, { table: 'order_lines' }, { table: 'table_calls' }], [bid])
+  }, [{ table: 'bookings', filter: `brewery_id=eq.${bid}` }, { table: 'order_lines' }, { table: 'table_calls' }], [bid], `console:${bid}`)
 
   const stats = useMemo(() => {
     if (!data) return null
