@@ -104,7 +104,8 @@ export function PlanNew() {
         <div className="between"><span className="flabel" id="day-l">Day</span><span className="muted small">{new Date(date + 'T00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</span></div>
         <div className="daygrid" role="group" aria-labelledby="day-l">
           {days.map((d, i) => (
-            <button key={i} className="daytile" aria-pressed={date === iso(d)} onClick={() => setDate(iso(d))}
+            <button key={i} className="daytile" aria-pressed={date === iso(d)}
+              onClick={(e) => { setDate(iso(d)); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }}
               aria-label={d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}>
               <span className="dow">{i === 0 ? 'Today' : d.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
               <span className="dn">{d.getDate()}</span>
