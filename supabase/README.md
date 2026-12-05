@@ -15,8 +15,8 @@ The app talks to Supabase directly with the **publishable** key. Safety lives in
 4. SQL Editor: set the staff PIN (pick your own, never commit it):
    `update public.app_config set staff_pin = 'your-pin';`
 5. Project Settings > API: copy the Project URL and the **publishable** key into `.env.local`
-   (see `.env.example`) and into the GitHub repo secrets `VITE_SUPABASE_URL` and
-   `VITE_SUPABASE_PUBLISHABLE_KEY`. Never the secret / service_role key.
+   (see `.env.example`) and into the Vercel project's environment variables `VITE_SUPABASE_URL`
+   and `VITE_SUPABASE_PUBLISHABLE_KEY`. Never the secret / service_role key.
 
 ## Refresh the sample data
 `npm run seed` rewrites `seed.sql` from `make-seed.mjs`. Re-running `seed.sql` resets the sample

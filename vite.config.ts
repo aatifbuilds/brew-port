@@ -1,9 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// GitHub Pages serves the site under /brew-port/; local dev stays at /.
-export default defineConfig(({ command }) => ({
-  base: command === 'build' ? (process.env.BASE_PATH ?? '/brew-port/') : '/',
+// Served from the domain root on Vercel. BASE_PATH overrides it for a sub-path host.
+export default defineConfig({
+  base: process.env.BASE_PATH ?? '/',
   plugins: [react()],
   test: { include: ['src/**/*.test.ts'] },
-}))
+})

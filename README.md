@@ -9,7 +9,7 @@ brewery sees the same bookings, pre-orders and tonight's taste mix on a live con
 charged.**
 
 ## How it works
-- React + Vite single-page app, served from GitHub Pages.
+- React + Vite single-page app, hosted on Vercel (noindex).
 - Supabase: guests get an anonymous account; row-level security makes every table read-only to the
   public, and every write goes through a checked database function (`supabase/schema.sql`).
 - Realtime updates for votes, bookings, order status and stamps.
