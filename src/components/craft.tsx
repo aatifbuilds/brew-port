@@ -34,10 +34,10 @@ function Motif({ brand, w, h }: { brand: Brand; w: number; h: number }) {
   }
 }
 
-export function Label({ b, size = 96, className = 'label-art' }: { b: Brewery; size?: number; className?: string }) {
+export function Label({ b, size = 96, className = 'label-art', decorative = false }: { b: Brewery; size?: number; className?: string; decorative?: boolean }) {
   const w = 120, h = 120
   return (
-    <div className={className} style={{ width: size, height: size }} role="img" aria-label={`${b.name} label`}>
+    <div className={className} style={{ width: size, height: size }} {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `${b.name} label` })}>
       <svg viewBox={`0 0 ${w} ${h}`} width={size} height={size}>
         <rect width={w} height={h} fill={b.brand.bg} />
         <Motif brand={b.brand} w={w} h={h} />

@@ -4,7 +4,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { useApp } from '../lib/app'
 
 export function Logo() {
-  return <Link to="/" className="logo" aria-label="Brew Port home">Brew<span>Port</span></Link>
+  return <Link to="/" className="logo" aria-label="BrewPort home">Brew<span>Port</span></Link>
 }
 
 export function TopBar({ right }: { right?: ReactNode }) {
@@ -20,6 +20,8 @@ export function Tabs() {
   )
 }
 
+let firstScreen = true
+
 export function Screen({ children, tabs = true }: { children: ReactNode; tabs?: boolean }) {
   const { toastMsg } = useApp()
   // One entrance per visit: blocks that arrive after the first 300ms (data replacing a skeleton)
@@ -28,6 +30,21 @@ export function Screen({ children, tabs = true }: { children: ReactNode; tabs?: 
   useEffect(() => {
     const el = main.current
     if (!el) return
+    // After a tap to a new screen (not on first load): name the page after its heading and move focus
+    // there, so screen readers announce the new screen (WCAG 2.4.2, 2.4.3).
+    const first = firstScreen
+    firstScreen = false
+    let named = false
+    const announce = () => {
+      const h1 = el.querySelector('h1')
+      if (named || !h1) return
+      named = true
+      document.title = `${h1.textContent?.trim()} · Brew Port`
+      if (!first) { h1.tabIndex = -1; h1.focus({ preventScroll: true }) }
+    }
+    announce()
+    const watch = new MutationObserver(announce)
+    watch.observe(el, { childList: true, subtree: true })
     let obs: MutationObserver | undefined
     const t = window.setTimeout(() => {
       obs = new MutationObserver((records) => {
@@ -35,7 +52,7 @@ export function Screen({ children, tabs = true }: { children: ReactNode; tabs?: 
       })
       obs.observe(el, { childList: true })
     }, 300)
-    return () => { window.clearTimeout(t); obs?.disconnect() }
+    return () => { window.clearTimeout(t); obs?.disconnect(); watch.disconnect() }
   }, [])
   return (
     <div className="app">

@@ -48,10 +48,10 @@ export default function Discover() {
       <div className="stack">
         {list.length === 0 && <p className="empty">No brewery fits all of those. Try fewer filters.</p>}
         {list.map(({ b, fit }, i) => (
-          <Link key={b.id} to={`/b/${b.id}`} className="card-link" aria-label={`${b.name}, ${b.area}${b.tonight ? `, tonight: ${b.tonight}` : ''}`}>
+          <Link key={b.id} to={`/b/${b.id}`} className="card-link">
             <article className="panel card stack" style={{ gap: 12 }}>
               <div className="card-head">
-                <Label b={b} size={56} />
+                <Label b={b} size={56} decorative />
                 <div className="stack" style={{ gap: 2, minWidth: 0 }}>
                   <h2 className="h-card">{b.name}</h2>
                   <Meta parts={[b.area, '₹'.repeat(b.price_band), b.hours]} />
