@@ -34,20 +34,6 @@
   --radius: 16px;
   --radius-l: 18px;
 
-  /* Old names, kept only until every screen is rebuilt (redesign steps 1-9). */
-  --ground: var(--bg);
-  --ground-2: var(--surface);
-  --ground-3: var(--surface-2);
-  --cream: var(--surface);
-  --cream-2: var(--surface-2);
-  --ink: var(--text);
-  --ink-muted: var(--muted);
-  --faint: var(--muted);
-  --amber: var(--cobalt-text);
-  --amber-hi: var(--cobalt-text);
-  --amber-ink: var(--cobalt-text);
-  --burgundy: var(--danger);
-  --ease-out: var(--out);
 
   color-scheme: dark;
 }
