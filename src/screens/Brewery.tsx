@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Label, Meta } from '../components/craft'
+import { FlavourWheel } from '../components/FlavourWheel'
+import { FLAVOURS, rankByFlavours } from '../lib/flavours'
 import { Screen, TopBar } from '../components/Shell'
 import { useApp } from '../lib/app'
 import { allowed, recommend, rupees } from '../lib/reco'
@@ -39,6 +41,7 @@ export default function Brewery() {
   const nav = useNavigate()
   const b = brewery(id)
   const [tab, setTab] = useState<'beer' | 'food' | 'soft'>('beer')
+  const [picked, setPicked] = useState<string[]>([])
   const items = useMemo(() => menu.filter((m) => m.brewery_id === id), [menu, id])
   if (!b) return <Screen><TopBar /><p className="empty">That brewery isn't on Brew Port.</p><Link to="/discover" className="btn btn-ghost">Back to Discover</Link></Screen>
 
@@ -49,6 +52,7 @@ export default function Brewery() {
   const shown = items.filter((i) => i.kind === active && (!profile || allowed(i, profile) || i.kind !== 'beer'))
   const ev = events.filter((e) => e.brewery_id === b.id)
   const canDrink = !profile || (profile.adult && !profile.no_alcohol)
+  const ranked = rankByFlavours(items, picked).slice(0, 3)
 
   return (
     <Screen>
@@ -69,6 +73,29 @@ export default function Brewery() {
         <div className="between" style={{ paddingBottom: 4 }}><h2 className="h-sec">For you</h2><span className="muted small">From your taste card</span></div>
         {canDrink && beers.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} />)}
         {food.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} />)}
+      </section>}
+
+      {canDrink && <section className="stack fw-wrap" aria-labelledby="fw-h">
+        <div>
+          <h2 id="fw-h">Find your pour</h2>
+          <p className="muted small" style={{ marginTop: 6 }}>Tap a flavour, or a whole group in the middle ring. The taps below re-rank as you pick.</p>
+        </div>
+        <FlavourWheel picked={picked} onChange={setPicked} />
+        {picked.length > 0 && <div className="stack" style={{ gap: 8 }}>
+          <div className="between"><h3 className="h-sec">You picked</h3><button className="linkbtn" onClick={() => setPicked([])}>Clear</button></div>
+          <div className="fw-chips">
+            {FLAVOURS.filter((f) => picked.includes(f.id)).map((f) => (
+              <button key={f.id} className="fw-chip" onClick={() => setPicked(picked.filter((p) => p !== f.id))} aria-label={`Remove ${f.label}`}>
+                {f.label}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            ))}
+          </div>
+        </div>}
+        {picked.length > 0 && <div className="panel stack" style={{ gap: 0, paddingTop: 8, paddingBottom: 8 }}>
+          <div className="between" style={{ paddingBottom: 4 }}><h3 className="h-sec">Best on tap for that</h3><span className="muted small">{b.name.replace(' Brewing', '').replace(' Brewery', '')}</span></div>
+          {ranked.length ? ranked.map((r) => <ItemRow key={r.item.id} item={r.item} why={r.reason} />)
+            : <p className="muted" style={{ padding: '12px 0' }}>Nothing on tap here has those flavours. Try another group.</p>}
+        </div>}
       </section>}
 
       <section className="stack">
