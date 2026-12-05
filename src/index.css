@@ -2,7 +2,7 @@
    Dark by default, because breweries are dim at night; light is a choice on the Me screen (html[data-theme='light']).
    Token names are historical: --cobalt is the primary action colour (beer amber), --lime is the ticket and
    "it worked" colour (foam cream). Warm near-black ground, no glow.
-   Instrument Sans for headings and reading, JetBrains Mono for data only. */
+   Unbounded (display), Instrument Sans (reading), JetBrains Mono (data only). */
 :root {
   --bg: #12100E;
   --surface: #1C1916;
@@ -25,7 +25,7 @@
   --glow: none;
   --sheet-shadow: 0 -20px 40px -20px rgb(0 0 0 / 0.6);
 
-  --display: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
   --body: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --out: cubic-bezier(.16, 1, .3, 1);
@@ -78,8 +78,8 @@ body {
 #root { position: relative; }
 
 h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
-h1 { font-size: clamp(2rem, 10.5vw, 2.5rem); line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; }
-h2 { font-size: 1.5625rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; }
+h1 { font-size: clamp(2rem, 10.5vw, 2.5rem); line-height: 1; font-weight: 900; letter-spacing: -0.03em; }
+h2 { font-size: 1.5625rem; line-height: 1.04; font-weight: 900; letter-spacing: -0.02em; }
 h3 { font-size: 1.0625rem; line-height: 22px; font-weight: 700; }
 p { margin: 0; text-wrap: pretty; }
 a { color: inherit; }

@@ -43,7 +43,7 @@ export function Label({ b, size = 96, className = 'label-art', decorative = fals
         <Motif brand={b.brand} w={w} h={h} />
         <rect x="9" y="9" width={w - 18} height={h - 18} rx="10" fill="none" stroke={b.brand.ink} strokeWidth="2" opacity="0.8" />
         <circle cx={w / 2} cy={h / 2} r="30" fill={b.brand.bg} stroke={b.brand.ink} strokeWidth="2.5" />
-        <text x={w / 2} y={h / 2 + (b.brand.mark.length > 2 ? 8 : 10)} textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="700" fontSize={b.brand.mark.length > 2 ? 22 : 28} fill={b.brand.ink}>{b.brand.mark}</text>
+        <text x={w / 2} y={h / 2 + (b.brand.mark.length > 2 ? 8 : 10)} textAnchor="middle" fontFamily="Unbounded, Arial Black, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 22 : 28} fill={b.brand.ink}>{b.brand.mark}</text>
         <text x={w / 2} y={h - 16} textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="9" letterSpacing="2" fill={b.brand.ink}>BLR</text>
       </svg>
     </div>
@@ -82,7 +82,7 @@ export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104, f
         <text fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="9.5" letterSpacing="1.6" fill="currentColor">
           <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{`${name} · ${b.area.toUpperCase()}`}</textPath>
         </text>
-        <text x="60" y="63" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="700" fontSize={b.brand.mark.length > 2 ? 19 : 25} fill="currentColor">{b.brand.mark}</text>
+        <text x="60" y="63" textAnchor="middle" fontFamily="Unbounded, Arial Black, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 19 : 25} fill="currentColor">{b.brand.mark}</text>
         <text x="60" y="78" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="7.5" letterSpacing="0.6" fill="currentColor">{label}</text>
         {kind === 'first' && <text x="60" y="38" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="6.5" letterSpacing="1.2" fill="currentColor">FIRST</text>}
       </svg>
