@@ -65,8 +65,9 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
   const [sel, setSel] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const { data } = useLive(async () => {
-    const bk = await supabase.from('bookings').select('*').eq('brewery_id', bid).eq('booked_for', today())
+  const { data, reload } = useLive(async () => {
+    // Tonight's real bookings plus the sample rows (which always show, whatever day the seed ran).
+    const bk = await supabase.from('bookings').select('*').eq('brewery_id', bid).or(`booked_for.eq.${today()},sample.eq.true`)
     if (bk.error) throw bk.error
     const bookings = (bk.data as Booking[]).sort((x, y) => toMin(x.slot) - toMin(y.slot) || x.created_at.localeCompare(y.created_at))
     const ids = bookings.filter((x) => !x.sample).map((x) => x.id)
@@ -90,7 +91,7 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
 
   async function act(key: string, fn: () => Promise<unknown>) {
     setBusy(key); setErr(null)
-    try { await fn() } catch (e) { setErr((e as Error).message) } finally { setBusy(null) }
+    try { await fn(); reload() } catch (e) { setErr((e as Error).message) } finally { setBusy(null) }
   }
 
   if (!data || !stats) return <div className="console"><aside /><main><Spinner /></main></div>

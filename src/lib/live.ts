@@ -14,9 +14,14 @@ export function useLive<T>(load: () => Promise<T>, watches: Watch[], deps: unkno
   const loadRef = useRef(load)
   useLayoutEffect(() => { loadRef.current = load })
   const timer = useRef<number | undefined>(undefined)
+  const seq = useRef(0)
 
+  // Each read gets a number; a slow older read never overwrites a newer one.
   const reload = useCallback(() => {
-    loadRef.current().then((d) => { setData(d); setError(null) }).catch((e: Error) => setError(e.message))
+    const mine = ++seq.current
+    loadRef.current()
+      .then((d) => { if (mine === seq.current) { setData(d); setError(null) } })
+      .catch((e: Error) => { if (mine === seq.current) setError(e.message) })
   }, [])
 
   const key = JSON.stringify(watches)
@@ -27,7 +32,8 @@ export function useLive<T>(load: () => Promise<T>, watches: Watch[], deps: unkno
     for (const w of watches) {
       channel.on('postgres_changes' as never, { event: '*', schema: 'public', table: w.table, ...(w.filter ? { filter: w.filter } : {}) } as never, nudge)
     }
-    channel.subscribe()
+    // Read again once the subscription is live, so nothing committed in between is missed.
+    channel.subscribe((status) => { if (status === 'SUBSCRIBED') reload() })
     const poll = window.setInterval(reload, 20000)
     const onFocus = () => reload()
     window.addEventListener('focus', onFocus)

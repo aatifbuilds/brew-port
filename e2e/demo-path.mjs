@@ -126,6 +126,18 @@ try {
   await host.getByRole('button', { name: 'Done' }).click()
   pass('host orders a round from their own phone')
 
+  const myLines = () => host.getByLabel('Orders').locator('.item', { hasText: 'You' }).count()
+  await host.getByLabel('Orders').locator('.item', { hasText: 'You' }).first().waitFor()
+  const before = await myLines()
+  await host.getByRole('button', { name: 'Same again for me' }).click()
+  await host.getByText('Same again, sent to the bar').waitFor()
+  await host.waitForTimeout(1500)
+  await host.getByRole('button', { name: 'Same again for me' }).click()
+  await host.waitForTimeout(2500)
+  const after = await myLines()
+  if (after !== before + 2) throw new Error(`same again: expected ${before + 2} lines, got ${after}`)
+  pass(`"Same again" twice adds exactly one drink each time (${before} -> ${after})`)
+
   await row.click()
   await staff.getByLabel('Table orders').waitFor()
   await staff.getByLabel('Table orders').getByRole('button', { name: 'Start' }).first().waitFor({ timeout: 15000 })

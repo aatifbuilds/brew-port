@@ -102,7 +102,7 @@ const ev = [
   ['saltmarsh', 'Board-game night', 'community', 5, 19, 0, 30, false],
 ]
 ev.forEach(([bid, title, kind, day, hour, price, seats, alc], i) => {
-  lines.push(`insert into public.events (id,brewery_id,title,kind,starts_at,price,seats_left,alcohol) values ('ev${i + 1}',${q(bid)},${q(title)},${q(kind)},((current_date + ${day})::timestamp + time '${hour}:00') at time zone 'Asia/Kolkata',${price},${seats},${alc}) on conflict (id) do update set starts_at=excluded.starts_at,title=excluded.title;`)
+  lines.push(`insert into public.events (id,brewery_id,title,kind,starts_at,price,seats_left,alcohol) values ('ev${i + 1}',${q(bid)},${q(title)},${q(kind)},(((now() at time zone 'Asia/Kolkata')::date + ${day})::timestamp + time '${hour}:00') at time zone 'Asia/Kolkata',${price},${seats},${alc}) on conflict (id) do update set starts_at=excluded.starts_at,title=excluded.title;`)
 })
 
 // Sample bookings so a brewery console is never empty (marked sample, refreshed to today on every run).
@@ -116,7 +116,7 @@ const samples = [
 ]
 for (const b of breweries) {
   for (const [g, size, slot, taste, visits, pre, status, mix] of samples) {
-    lines.push(`insert into public.bookings (brewery_id,group_name,party_size,booked_for,slot,taste,taste_mix,visits,preorder_note,status,sample) values (${q(b.id)},${q(g)},${size},current_date,${q(slot)},${q(taste)},${q(JSON.stringify(mix))}::jsonb,${visits},${q(pre)},${q(status)},true);`)
+    lines.push(`insert into public.bookings (brewery_id,group_name,party_size,booked_for,slot,taste,taste_mix,visits,preorder_note,status,sample) values (${q(b.id)},${q(g)},${size},(now() at time zone 'Asia/Kolkata')::date,${q(slot)},${q(taste)},${q(JSON.stringify(mix))}::jsonb,${visits},${q(pre)},${q(status)},true);`)
   }
 }
 lines.push('commit;')

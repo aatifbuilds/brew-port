@@ -139,7 +139,7 @@ create table if not exists public.stamps (
   kind text not null default 'visit',
   night_id uuid references public.nights(id) on delete set null,
   created_at timestamptz not null default now(),
-  unique (user_id, brewery_id, stamp_date)
+  unique (user_id, night_id)
 );
 
 create table if not exists public.staff (
@@ -154,6 +154,24 @@ create table if not exists public.app_config (
   staff_pin text not null default 'change-me'
 );
 insert into public.app_config (id) values (1) on conflict do nothing;
+
+-- Upgrades for databases created by an earlier version of this file.
+alter table public.stamps drop constraint if exists stamps_user_id_brewery_id_stamp_date_key;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'stamps_user_id_night_id_key') then
+    alter table public.stamps add constraint stamps_user_id_night_id_key unique (user_id, night_id);
+  end if;
+end $$;
+-- 6. one booking per night, even under a double tap
+alter table public.order_lines add column if not exists batch uuid;
+create unique index if not exists bookings_one_per_night on public.bookings (night_id) where night_id is not null;
+-- 1. console unlock attempts (no policy: invisible to the API)
+create table if not exists public.console_attempts (
+  id bigserial primary key,
+  user_id uuid,
+  ok boolean not null,
+  at timestamptz not null default now()
+);
 
 -- ---------- Helpers ----------
 create or replace function public.is_member(n uuid) returns boolean
@@ -246,6 +264,8 @@ revoke insert, update, delete on public.breweries, public.menu_items, public.eve
   public.night_members, public.votes, public.bookings, public.order_lines, public.stamps,
   public.staff, public.app_config from anon, authenticated;
 revoke select on public.app_config from anon, authenticated;
+alter table public.console_attempts enable row level security;
+revoke all on public.console_attempts from anon, authenticated;
 
 -- ---------- Write functions ----------
 create or replace function public.night_preview(p_night uuid)
@@ -270,6 +290,13 @@ begin
   end if;
   if array_length(p_shortlist, 1) is null or array_length(p_shortlist, 1) > 4 then
     raise exception 'pick 1 to 4 breweries';
+  end if;
+  if exists (select 1 from unnest(p_shortlist) b where b not in (select id from breweries)) then
+    raise exception 'unknown brewery on the shortlist';
+  end if;
+  if p_slot !~ '^(1[0-2]|[1-9]):[0-5][0-9] (AM|PM)$' then raise exception 'pick a time from the list'; end if;
+  if p_date < (now() at time zone 'Asia/Kolkata')::date or p_date > (now() at time zone 'Asia/Kolkata')::date + 14 then
+    raise exception 'pick a date in the next two weeks';
   end if;
   insert into nights (host, title, night_date, slot, party_size, shortlist, deadline)
   values (auth.uid(), left(trim(p_title), 60), p_date, p_slot, p_size, p_shortlist,
@@ -346,6 +373,9 @@ begin
   select * into n from nights where id = p_night and host = auth.uid();
   if n.id is null then raise exception 'only the host can book'; end if;
   if n.winner is null then raise exception 'close the vote first'; end if;
+  if coalesce(p_seating,'indoor') not in ('indoor','outdoor','screen','any') or coalesce(p_occasion,'none') not in ('none','birthday','team') then
+    raise exception 'pick seating and occasion from the list';
+  end if;
   select id into v_id from bookings where night_id = p_night;
   if v_id is not null then return v_id; end if;
   select jsonb_build_object(
@@ -371,7 +401,8 @@ begin
   return v_id;
 end $$;
 
-create or replace function public.add_order(p_booking uuid, p_item text, p_qty int default 1)
+drop function if exists public.add_order(uuid, text, int);
+create or replace function public.add_order(p_booking uuid, p_item text, p_qty int default 1, p_batch uuid default null)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare b bookings%rowtype; v_member uuid; v_name text; v_round int; v_id uuid; v_status text;
 begin
@@ -387,11 +418,12 @@ begin
   if (select count(*) from order_lines where booking_id = p_booking) >= 200 then raise exception 'too many items'; end if;
   select name into v_name from night_members where id = v_member;
   v_status := case when b.status = 'seated' then 'sent' else 'pre' end;
-  v_round := case when b.status = 'seated'
-    then greatest(1, (select coalesce(max(round), 1) from order_lines where booking_id = p_booking))
-    else 0 end;
-  insert into order_lines (booking_id, member_id, member_name, item_id, qty, round, status)
-  values (p_booking, v_member, v_name, p_item, greatest(1, least(coalesce(p_qty,1), 12)), v_round, v_status)
+  v_round := case when b.status <> 'seated' then 0
+    when exists (select 1 from order_lines where booking_id = p_booking and round > 0 and created_at > now() - interval '2 minutes')
+      then (select max(round) from order_lines where booking_id = p_booking)
+    else (select coalesce(max(round), 0) + 1 from order_lines where booking_id = p_booking) end;
+  insert into order_lines (booking_id, member_id, member_name, item_id, qty, round, status, batch)
+  values (p_booking, v_member, v_name, p_item, greatest(1, least(coalesce(p_qty,1), 12)), v_round, v_status, coalesce(p_batch, gen_random_uuid()))
   returning id into v_id;
   return v_id;
 end $$;
@@ -409,10 +441,15 @@ create or replace function public.console_unlock(p_brewery text, p_pin text)
 returns boolean language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then return false; end if;
-  if not exists (select 1 from app_config where staff_pin = p_pin and staff_pin <> 'change-me') then
-    perform pg_sleep(1);
+  if (select count(*) from console_attempts where user_id = auth.uid() and not ok and at > now() - interval '15 minutes') >= 5
+     or (select count(*) from console_attempts where not ok and at > now() - interval '10 minutes') >= 30 then
+    raise exception 'Too many wrong PINs. Try again in 15 minutes.';
+  end if;
+  if not exists (select 1 from app_config where staff_pin = p_pin and staff_pin <> 'change-me' and char_length(staff_pin) >= 6) then
+    insert into console_attempts (user_id, ok) values (auth.uid(), false);
     return false;
   end if;
+  insert into console_attempts (user_id, ok) values (auth.uid(), true);
   insert into staff (user_id, brewery_id) values (auth.uid(), p_brewery) on conflict do nothing;
   return true;
 end $$;
@@ -423,7 +460,11 @@ declare b bookings%rowtype;
 begin
   select * into b from bookings where id = p_booking;
   if b.id is null or not is_staff(b.brewery_id) then raise exception 'staff only'; end if;
-  if p_status not in ('confirmed','seated','closed','declined') then raise exception 'bad status'; end if;
+  if not ((b.status = 'requested' and p_status in ('confirmed','declined'))
+       or (b.status = 'confirmed' and p_status in ('seated','declined'))
+       or (b.status = 'seated' and p_status = 'closed')) then
+    raise exception 'This table is already %', b.status;
+  end if;
   update bookings set status = p_status where id = p_booking;
   if p_status = 'seated' then
     update order_lines set status = 'sent', round = 1, updated_at = now() where booking_id = p_booking and status = 'pre';
@@ -435,11 +476,13 @@ end $$;
 
 create or replace function public.staff_set_line(p_line uuid, p_status text)
 returns void language plpgsql security definer set search_path = public as $$
-declare v_brewery text;
+declare v_brewery text; v_from text;
 begin
-  select b.brewery_id into v_brewery from order_lines l join bookings b on b.id = l.booking_id where l.id = p_line;
-  if v_brewery is null or not is_staff(v_brewery) then raise exception 'staff only'; end if;
-  if p_status not in ('sent','preparing','served') then raise exception 'bad status'; end if;
+  select b.brewery_id, l.status into v_brewery, v_from from order_lines l join bookings b on b.id = l.booking_id where l.id = p_line and b.status = 'seated';
+  if v_brewery is null or not is_staff(v_brewery) then raise exception 'staff only, and the table must be seated'; end if;
+  if not ((v_from = 'sent' and p_status = 'preparing') or (v_from = 'preparing' and p_status = 'served') or (v_from = 'sent' and p_status = 'served')) then
+    raise exception 'This item is already %', v_from;
+  end if;
   update order_lines set status = p_status, updated_at = now() where id = p_line;
 end $$;
 
@@ -456,7 +499,7 @@ begin
              case when exists (select 1 from stamps s where s.user_id = m.user_id and s.brewery_id = b.brewery_id) then 'visit' else 'first' end,
              b.night_id
       from night_members m where m.night_id = b.night_id and m.user_id is not null
-      on conflict (user_id, brewery_id, stamp_date) do nothing;
+      on conflict (user_id, night_id) do nothing;
     end if;
   end if;
   return new;
@@ -467,11 +510,16 @@ create trigger trg_stamp_on_serve after update of status on public.order_lines
 for each row execute function public.stamp_on_serve();
 
 revoke execute on function public.stamp_on_serve() from public, anon, authenticated;
+revoke execute on function public.night_preview(uuid), public.create_night(text,date,text,int,text[]),
+  public.join_night(uuid), public.cast_vote(uuid,text), public.demo_fill(uuid), public.close_vote(uuid),
+  public.request_booking(uuid,text,text), public.add_order(uuid,text,int,uuid), public.remove_order(uuid),
+  public.console_unlock(text,text), public.staff_set_booking(uuid,text), public.staff_set_line(uuid,text)
+  from public, anon;
 grant execute on function public.is_member(uuid), public.is_staff(text), public.can_see_booking(uuid),
   public.shares_night(uuid), public.my_member(uuid) to anon, authenticated;
 grant execute on function public.night_preview(uuid), public.create_night(text,date,text,int,text[]),
   public.join_night(uuid), public.cast_vote(uuid,text), public.demo_fill(uuid), public.close_vote(uuid),
-  public.request_booking(uuid,text,text), public.add_order(uuid,text,int), public.remove_order(uuid),
+  public.request_booking(uuid,text,text), public.add_order(uuid,text,int,uuid), public.remove_order(uuid),
   public.console_unlock(text,text), public.staff_set_booking(uuid,text), public.staff_set_line(uuid,text)
   to authenticated;
 

@@ -38,7 +38,7 @@ export interface Booking {
 }
 export interface OrderLine {
   id: string; booking_id: string; member_id: string | null; member_name: string; item_id: string
-  qty: number; round: number; status: 'pre' | 'sent' | 'preparing' | 'served'; created_at: string
+  qty: number; round: number; status: 'pre' | 'sent' | 'preparing' | 'served'; created_at: string; batch: string | null
 }
-export interface Stamp { id: string; user_id: string; brewery_id: string; stamp_date: string; kind: string }
+export interface Stamp { id: string; user_id: string; brewery_id: string; stamp_date: string; kind: string; night_id: string | null; created_at: string }
 export interface EventRow { id: string; brewery_id: string; title: string; kind: string; starts_at: string; price: number; seats_left: number; alcohol: boolean }

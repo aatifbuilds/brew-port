@@ -24,7 +24,7 @@ export default function Night() {
   const [joining, setJoining] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
-  const { data, reload } = useLive<Data>(async () => {
+  const { data, reload, error: loadError } = useLive<Data>(async () => {
     const n = await supabase.from('nights').select('*').eq('id', id).maybeSingle()
     if (n.error) throw n.error
     if (!n.data) return { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [] }
@@ -33,12 +33,14 @@ export default function Night() {
       supabase.from('votes').select('*').eq('night_id', id),
       supabase.from('bookings').select('*').eq('night_id', id).maybeSingle(),
     ])
+    const sub = m.error || v.error || b.error
+    if (sub) throw sub
     const members = (m.data ?? []) as Member[]
     const ids = members.map((x) => x.user_id).filter(Boolean) as string[]
     const [p, l, s] = await Promise.all([
       ids.length ? supabase.from('profiles').select('*').in('id', ids) : Promise.resolve({ data: [] }),
       b.data ? supabase.from('order_lines').select('*').eq('booking_id', b.data.id).order('created_at') : Promise.resolve({ data: [] }),
-      n.data.winner ? supabase.from('stamps').select('*').eq('brewery_id', n.data.winner) : Promise.resolve({ data: [] }),
+      supabase.from('stamps').select('*').eq('night_id', id),
     ])
     return { night: n.data as NightT, members, votes: (v.data ?? []) as Vote[], booking: (b.data as Booking) ?? null, lines: (l.data ?? []) as OrderLine[], crew: (p.data ?? []) as Profile[], stamps: (s.data ?? []) as Stamp[] }
   }, [
@@ -61,6 +63,7 @@ export default function Night() {
     try { await rpc('join_night', { p_night: id }); reload() } catch (e) { setErr((e as Error).message) } finally { setJoining(false) }
   }
 
+  if (!data && loadError) return <Screen><TopBar /><h1>Couldn't load the night</h1><p className="error">{loadError}</p><button className="btn btn-primary" onClick={reload}>Try again</button></Screen>
   if (!data) return <Screen><TopBar /><Spinner /></Screen>
 
   if (!data.night) {
@@ -89,10 +92,11 @@ export default function Night() {
       <TopBar right={n.status === 'live' ? 'At the table' : `${fmtDate(n.night_date)} · ${n.slot}`} />
       {title}
       {n.status === 'voting' && <Voting d={data} isHost={isHost} meId={me?.id} reload={reload} />}
-      {n.status === 'closed' && winner && <Closed d={data} isHost={isHost} />}
+      {n.status === 'closed' && winner && <Closed d={data} isHost={isHost} reload={reload} />}
+      {(n.status === 'booked' || n.status === 'live' || n.status === 'done') && !data.booking && <p className="panel">Loading the table pass… <button className="linkbtn" onClick={reload}>Refresh</button></p>}
       {(n.status === 'booked' || n.status === 'live' || n.status === 'done') && winner && data.booking &&
-        <TablePass d={data} me={me} isHost={isHost} winnerMenu={menu.filter((i) => i.brewery_id === winner.id)} item={item} toast={toast} />}
-      <StampWatcher stamps={data.stamps} uid={uid} />
+        <TablePass d={data} me={me} isHost={isHost} winnerMenu={menu.filter((i) => i.brewery_id === winner.id)} item={item} toast={toast} reload={reload} />}
+      <StampWatcher stamps={data.stamps} uid={uid} nightId={n.id} />
     </Screen>
   )
 }
@@ -165,7 +169,7 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
   </>
 }
 
-function Closed({ d, isHost }: { d: Data; isHost: boolean }) {
+function Closed({ d, isHost, reload }: { d: Data; isHost: boolean; reload: () => void }) {
   const { brewery } = useApp()
   const n = d.night!
   const b = brewery(n.winner)!
@@ -178,7 +182,7 @@ function Closed({ d, isHost }: { d: Data; isHost: boolean }) {
 
   async function book() {
     setBusy(true); setErr(null)
-    try { await rpc('request_booking', { p_night: n.id, p_seating: seating, p_occasion: occasion }) } catch (e) { setErr((e as Error).message); setBusy(false) }
+    try { await rpc('request_booking', { p_night: n.id, p_seating: seating, p_occasion: occasion }); reload() } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
   return <>
     <motion.section className="panel row" style={{ gap: 16 }} initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
@@ -208,7 +212,7 @@ function Closed({ d, isHost }: { d: Data; isHost: boolean }) {
   </>
 }
 
-function TablePass({ d, me, isHost, winnerMenu, item, toast }: { d: Data; me?: Member; isHost: boolean; winnerMenu: MenuItem[]; item: (id: string) => MenuItem | undefined; toast: (m: string) => void }) {
+function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data; me?: Member; isHost: boolean; winnerMenu: MenuItem[]; item: (id: string) => MenuItem | undefined; toast: (m: string) => void; reload: () => void }) {
   const { brewery, profile } = useApp()
   const n = d.night!, bk = d.booking!
   const b = brewery(bk.brewery_id)!
@@ -227,19 +231,21 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast }: { d: Data; me?: M
 
   async function add(i: MenuItem) {
     setBusy(true)
-    try { await rpc('add_order', { p_booking: bk.id, p_item: i.id, p_qty: 1 }); toast(`${i.name} ${live ? 'sent to the bar' : 'added to the pass'}`) }
+    try { await rpc('add_order', { p_booking: bk.id, p_item: i.id, p_qty: 1 }); toast(`${i.name} ${live ? 'sent to the bar' : 'added to the pass'}`); reload() }
     catch (e) { toast((e as Error).message) } finally { setBusy(false) }
   }
   async function remove(l: OrderLine) {
-    try { await rpc('remove_order', { p_line: l.id }) } catch (e) { toast((e as Error).message) }
+    try { await rpc('remove_order', { p_line: l.id }); reload() } catch (e) { toast((e as Error).message) }
   }
   async function sameAgain() {
+    // Repeat exactly my latest batch of drinks. Every order action carries one batch id,
+    // so a repeat copies the last repeat, never the whole history.
     const mine = d.lines.filter((l) => l.member_id === me?.id && item(l.item_id)?.kind !== 'food')
-    const last = Math.max(0, ...mine.map((l) => l.round))
-    const again = mine.filter((l) => l.round === last)
+    const newest = [...mine].sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+    const again = newest ? mine.filter((l) => l.batch === newest.batch) : []
     if (!again.length) { toast('Order a drink first'); return }
     setBusy(true)
-    try { for (const l of again) await rpc('add_order', { p_booking: bk.id, p_item: l.item_id, p_qty: l.qty }); toast('Same again, sent to the bar') }
+    try { const batch = crypto.randomUUID(); for (const l of again) await rpc('add_order', { p_booking: bk.id, p_item: l.item_id, p_qty: l.qty, p_batch: batch }); toast('Same again, sent to the bar'); reload() }
     catch (e) { toast((e as Error).message) } finally { setBusy(false) }
   }
   async function forward() {
@@ -330,17 +336,18 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast }: { d: Data; me?: M
 }
 
 /* When a stamp lands for this brewery while you're on the night page, it thunks onto the screen. */
-function StampWatcher({ stamps, uid }: { stamps: Stamp[]; uid: string | null }) {
+function StampWatcher({ stamps, uid, nightId }: { stamps: Stamp[]; uid: string | null; nightId: string }) {
   const { brewery } = useApp()
   const seen = useRef<Set<string> | null>(null)
   const [fresh, setFresh] = useState<Stamp | null>(null)
   useEffect(() => {
-    const mine = stamps.filter((s) => s.user_id === uid)
+    // Only a stamp for THIS night that wasn't there when the page opened counts as "just landed".
+    const mine = stamps.filter((s) => s.user_id === uid && s.night_id === nightId)
     if (seen.current === null) { seen.current = new Set(mine.map((s) => s.id)); return }
     const nu = mine.find((s) => !seen.current!.has(s.id))
     mine.forEach((s) => seen.current!.add(s.id))
     if (nu) { setFresh(nu); if (navigator.vibrate) navigator.vibrate([30, 40, 60]) }
-  }, [stamps, uid])
+  }, [stamps, uid, nightId])
   const b = brewery(fresh?.brewery_id)
   return (
     <AnimatePresence>

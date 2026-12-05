@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { InkDefs, Spinner } from './components/craft'
 import { AppProvider, useApp } from './lib/app'
 import { configured } from './lib/supabase'
@@ -17,6 +17,12 @@ function NeedsProfile({ children }: { children: ReactNode }) {
   const loc = useLocation()
   if (!profile) return <Navigate to={`/join?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   return <>{children}</>
+}
+
+/* A fresh screen per night id, so one night's data never flashes on another's link. */
+function NightRoute() {
+  const { id } = useParams()
+  return <Night key={id} />
 }
 
 function Gate() {
@@ -38,7 +44,7 @@ function Gate() {
       <Route path="/b/:id" element={<Brewery />} />
       <Route path="/plan" element={<NeedsProfile><PlanHome /></NeedsProfile>} />
       <Route path="/plan/new" element={<NeedsProfile><PlanNew /></NeedsProfile>} />
-      <Route path="/n/:id" element={<Night />} />
+      <Route path="/n/:id" element={<NightRoute />} />
       <Route path="/passport" element={<Passport />} />
       <Route path="/events" element={<Events />} />
       <Route path="/me" element={<Profile />} />

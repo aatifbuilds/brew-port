@@ -70,6 +70,8 @@ const winner = (await as(H, `select close_vote($1) w`, [night])).rows[0].w
 ok(winner === 'copperline', `winner is ${winner}`)
 ok(await fails(F, `select cast_vote($1,'hopshed')`, [night]), 'no voting after close')
 const booking = (await as(H, `select request_booking($1,'indoor','none') id`, [night])).rows[0].id
+ok((await as(H, `select request_booking($1,'indoor','none') id`, [night])).rows[0].id === booking, 'a second booking request returns the same booking')
+ok(await fails(H, `select request_booking($1,'<script>','none')`, [night]), 'seating outside the list refused')
 const bk = (await as(F, `select * from bookings where id = $1`, [booking])).rows[0]
 ok(bk.status === 'requested' && bk.party_size === 8, `booking requested, taste "${bk.taste}", mix ${JSON.stringify(bk.taste_mix)}`)
 
@@ -81,9 +83,14 @@ const pre = (await as(F, `select status, round from order_lines where booking_id
 ok(pre.length === 2 && pre.every((r) => r.status === 'pre'), 'pre-order lines saved')
 
 ok(!(await as(S, `select console_unlock('copperline','change-me') u`)).rows[0].u, 'default PIN never unlocks the console')
-await db.exec(`update app_config set staff_pin = '4321'`)
+await db.exec(`update app_config set staff_pin = '432198'`)
 ok(!(await as(S, `select console_unlock('copperline','0000') u`)).rows[0].u, 'wrong PIN refused')
-ok((await as(S, `select console_unlock('copperline','4321') u`)).rows[0].u, 'right PIN unlocks the console')
+ok((await as(S, `select console_unlock('copperline','432198') u`)).rows[0].u, 'right PIN unlocks the console')
+for (let i = 0; i < 5; i++) await as(X, `select console_unlock('copperline','000000')`).catch(() => {})
+ok(await fails(X, `select console_unlock('copperline','432198')`), 'after 5 wrong PINs even the right one is locked out')
+ok(await fails(H, `select create_night('x', current_date, '25:99 PM', 4, array['copperline'])`), 'junk time slot refused')
+ok(await fails(H, `select create_night('x', current_date + 60, '8:00 PM', 4, array['copperline'])`), 'date far ahead refused')
+ok(await fails(H, `select create_night('x', current_date, '8:00 PM', 4, array['not-a-brewery'])`), 'unknown brewery refused')
 ok(await fails(S, `select staff_pin from app_config`), 'nobody can read the PIN through the API')
 const consoleRows = (await as(S, `select count(*)::int n from bookings where brewery_id = 'copperline'`)).rows[0].n
 ok(consoleRows === 6, `console sees its 6 bookings (5 sample + the crew)`)
@@ -99,14 +106,20 @@ await as(F, `select add_order($1,'copperline-b1',1)`, [booking])
 const line = (await as(F, `select id, status, round from order_lines where booking_id = $1 and item_id = 'copperline-b1'`, [booking])).rows[0]
 ok(line.status === 'sent' && line.round >= 1, 'an order at the table goes straight to the bar')
 ok(await fails(F, `update order_lines set status = 'served' where id = $1`, [line.id]), 'a guest cannot mark their own order served')
+const b1 = '99999999-0000-0000-0000-000000000001'
+await as(F, `select add_order($1,'copperline-b4',1,$2)`, [booking, b1])
+await as(F, `select add_order($1,'copperline-b5',1,$2)`, [booking, b1])
+ok((await as(F, `select count(*)::int n from order_lines where batch = $1`, [b1])).rows[0].n === 2, 'one repeat action shares one batch id')
 
 await as(S, `select staff_set_line($1,'preparing')`, [line.id])
 await as(S, `select staff_set_line($1,'served')`, [line.id])
 const hs = (await as(H, `select * from stamps`)).rows, fs = (await as(F, `select * from stamps`)).rows
 ok(hs.length === 1 && fs.length === 1 && hs[0].kind === 'first', 'serving stamps every signed-in crew member (first visit)')
+ok(await fails(S, `select staff_set_line($1,'preparing')`, [line.id]), 'a served item cannot go back to preparing')
+ok(await fails(S, `select staff_set_booking($1,'confirmed')`, [booking]), 'a seated table cannot go back to confirmed')
 ok((await as(F, `select * from stamps where user_id = $1`, [H])).rows.length === 0, 'stamps are private')
 await as(S, `select staff_set_line(id,'served') from order_lines where booking_id = $1 and status <> 'served'`, [booking])
-ok((await as(H, `select count(*)::int n from stamps`)).rows[0].n === 1, 'one stamp per brewery per day, however many orders')
+ok((await as(H, `select count(*)::int n from stamps`)).rows[0].n === 1, 'one stamp per night, however many orders')
 
 // under-age / no-alcohol guard
 await as(X, `insert into profiles (id,name,adult) values ($1,'Teen',false)`, [X])
