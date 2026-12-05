@@ -1,5 +1,5 @@
 /* Brew Port design system: Night Ticket (docs/design/DESIGN.md).
-   Dark first, because breweries are dim at night; light follows the phone for daytime planning.
+   Dark by default, because breweries are dim at night; light is a choice on the Me screen (html[data-theme='light']).
    Cobalt owns every primary action. Lime is the ticket and the "it worked" colour.
    Unbounded (display), Instrument Sans (reading), JetBrains Mono (data only). */
 :root {
@@ -38,27 +38,25 @@
   color-scheme: dark;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #F5F5FA;
-    --surface: #FFFFFF;
-    --surface-2: #ECECF4;
-    --line: #E2E2EE;
-    --text: #0D0D14;
-    --muted: #4B4D68;
-    --cobalt: #2A2DE0;
-    --cobalt-text: #2A2DE0;
-    --cobalt-tint: rgb(42 45 224 / 0.10);
-    --lime: #C8F02A;
-    --lime-text: #4D6100;
-    --stamp-first: var(--cobalt-text);  /* olive ink reads dull on white; cobalt matches the glow */
-    --danger: #C4291A;
-    --danger-tint: rgb(196 41 26 / 0.08);
-    --on-danger: #FFFFFF;
-    --glow: 0 10px 22px -12px rgb(42 45 224 / 0.6);
-    --sheet-shadow: 0 -20px 40px -20px rgb(13 13 20 / 0.25);
-    color-scheme: light;
-  }
+:root[data-theme='light'] {
+  --bg: #F5F5FA;
+  --surface: #FFFFFF;
+  --surface-2: #ECECF4;
+  --line: #E2E2EE;
+  --text: #0D0D14;
+  --muted: #4B4D68;
+  --cobalt: #2A2DE0;
+  --cobalt-text: #2A2DE0;
+  --cobalt-tint: rgb(42 45 224 / 0.10);
+  --lime: #C8F02A;
+  --lime-text: #4D6100;
+  --stamp-first: var(--cobalt-text);  /* olive ink reads dull on white; cobalt matches the glow */
+  --danger: #C4291A;
+  --danger-tint: rgb(196 41 26 / 0.08);
+  --on-danger: #FFFFFF;
+  --glow: 0 10px 22px -12px rgb(42 45 224 / 0.6);
+  --sheet-shadow: 0 -20px 40px -20px rgb(13 13 20 / 0.25);
+  color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }

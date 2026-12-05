@@ -6,6 +6,7 @@ import { useApp } from '../lib/app'
 import { useLive } from '../lib/live'
 import { rupees } from '../lib/reco'
 import { rpc, supabase } from '../lib/supabase'
+import { getTheme, setTheme, type Theme } from '../lib/theme'
 import type { EventRow, EventRSVP } from '../lib/types'
 
 export function Events() {
@@ -93,6 +94,8 @@ export function Events() {
 export function Profile() {
   const { profile, resetProfile } = useApp()
   const [confirm, setConfirm] = useState(false)
+  const [theme, setThemeState] = useState<Theme>(getTheme)
+  const pick = (t: Theme) => { setTheme(t); setThemeState(t) }
   return (
     <Screen>
       <TopBar />
@@ -111,6 +114,14 @@ export function Profile() {
                 <div className="stack"><button className="btn btn-danger btn-block" onClick={resetProfile}>Yes, delete it</button><button className="btn btn-ghost btn-block" onClick={() => setConfirm(false)} autoFocus>Keep it</button></div></div>}
         </section>
       </> : <Link className="btn btn-primary" to="/join">Make my taste card</Link>}
+      <section className="panel stack">
+        <h2 className="h-sec" id="appearance">Appearance</h2>
+        <div className="seg" role="group" aria-labelledby="appearance">
+          <button type="button" aria-pressed={theme === 'dark'} onClick={() => pick('dark')}>Dark</button>
+          <button type="button" aria-pressed={theme === 'light'} onClick={() => pick('light')}>Light</button>
+        </div>
+        <p className="muted">Dark is easier on the eyes inside a brewery. Saved on this phone.</p>
+      </section>
       <section className="panel stack">
         <h2 className="h-sec">Help</h2>
         <p className="muted">Brew Port works with partner breweries across Bengaluru. You pay at the brewery as usual; the bill in the app is an estimate. For anything about your table, tap Call staff on the table pass.</p>

@@ -4,8 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#0D0D14" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#F5F5FA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0D0D14" />
+    <script>
+      /* Dark by default; apply a saved light choice before first paint (src/lib/theme.ts). */
+      try {
+        if (localStorage.getItem('bp-theme') === 'light') {
+          document.documentElement.dataset.theme = 'light'
+          document.querySelector('meta[name="theme-color"]').content = '#F5F5FA'
+        }
+      } catch (e) {}
+    </script>
     <title>Brew Port · plan the night, not the table</title>
     <meta name="description" content="Pick a Bengaluru brewery with your crew from one WhatsApp link, have the first round ready when you sit down, and collect a stamp at every brewery you visit." />
     <meta property="og:title" content="Brew Port · plan the night, not the table" />

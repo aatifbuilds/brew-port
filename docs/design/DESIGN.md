@@ -2,7 +2,7 @@
 
 Direction B from docs/design/directions.html. Electric, after-dark, gig-night. The table pass is a real tear-off ticket; the stamp glows on like a club hand-stamp.
 
-**Why dark first:** the app is used inside breweries, which are dim at night. A dark screen doesn't glare at the table. Light mode exists for daytime planning (office, commute) and follows the phone's setting.
+**Why dark first:** the app is used inside breweries, which are dim at night. A dark screen doesn't glare at the table. Dark is the default on every phone. Light mode exists for daytime planning (office, commute): the guest picks it under Appearance on the Me screen, and the choice is saved on that phone.
 
 ## Type
 
