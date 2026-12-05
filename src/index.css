@@ -664,3 +664,19 @@ body {
 .tier-card span { font-size: 0.8125rem; color: var(--muted); line-height: 17px; }
 .tier-card.here { background: var(--lime); color: var(--on-lime); }
 .tier-card.here span { color: var(--on-lime-muted); }
+
+/* ---------- Zero-proof: brewery bar tag and the plate on food cards ---------- */
+.zp-tag { align-self: flex-start; background: var(--lime); color: var(--on-lime); }
+.plate { position: relative; width: 150px; height: 150px; border-radius: 50%; background: var(--surface-2); box-shadow: inset 0 0 0 10px var(--line); margin-bottom: 0; align-self: center; }
+.plate-food { position: absolute; inset: 34px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #E9A23B 0 30%, #C0612A 31% 60%, #7A3A1C 61%); }
+.plate-steam { position: absolute; top: -10px; left: 40%; width: 6px; height: 30px; border-radius: 6px; background: var(--muted); opacity: 0; animation: steam 2.6s ease-in-out infinite; }
+@keyframes steam { 0% { transform: translateY(10px); opacity: 0; } 40% { opacity: 0.35; } 100% { transform: translateY(-20px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .plate-steam { animation: none; } }
+
+/* ---------- Phone check mock (DEV-only Verify screen) ---------- */
+.phone-field { display: flex; gap: 8px; align-items: stretch; }
+.phone-field .cc { display: grid; place-items: center; padding: 0 14px; border-radius: var(--radius-s); background: var(--surface-2); font-weight: 600; }
+.phone-field .input { flex: 1; }
+.otp { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.otp-box { height: 56px; text-align: center; font-family: var(--display); font-weight: 900; font-size: 1.4rem; border-radius: var(--radius-s); border: 1.5px solid var(--line); background: var(--surface); color: var(--text); }
+.otp-box:focus { outline: none; border-color: var(--cobalt-text); }

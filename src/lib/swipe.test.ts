@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pour, swipeDecision } from './swipe'
+import { pour, swipeDecision, zeroPour } from './swipe'
 
 describe('swipe deck', () => {
   it('adds past 30% to the right and skips past 30% to the left', () => {
@@ -15,5 +15,9 @@ describe('swipe deck', () => {
   it('pours stouts dark and sours red', () => {
     expect(pour({ fruity: 0, sour: 0, roasty: 5, bitter: 2 }).liquid).toBe('#2A160C')
     expect(pour({ fruity: 4, sour: 5, roasty: 0, bitter: 0 }).liquid).toBe('#9C3D5E')
+  })
+  it('pours zero-proof drinks by what is in them', () => {
+    expect(zeroPour('Jamun & lime fizz').liquid).toBe('#6E2C5A')
+    expect(zeroPour('Something new').liquid).toBe('#3B2A1E')
   })
 })

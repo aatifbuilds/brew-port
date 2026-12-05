@@ -32,8 +32,8 @@ export function Events() {
   )
 
   const upcoming = data.events.filter((e) => new Date(e.starts_at).getTime() > nowMs - 3 * 3600 * 1000)
-  const kinds = ['all', ...new Set(upcoming.map((e) => e.kind))]
-  const list = upcoming.filter((e) => kind === 'all' || e.kind === kind).filter((e) => !e.alcohol || !profile || (profile.adult && !profile.no_alcohol))
+  const kinds = ['all', 'alcohol-free', ...new Set(upcoming.map((e) => e.kind))]
+  const list = upcoming.filter((e) => kind === 'all' || (kind === 'alcohol-free' ? !e.alcohol : e.kind === kind)).filter((e) => !e.alcohol || !profile || (profile.adult && !profile.no_alcohol))
   const ticket = (id: string) => data.rsvps.find((r) => r.event_id === id)
   // How well the brewery's taps fit this person's taste card (0-100); none without a card.
   const match = (breweryId: string) => {
@@ -65,7 +65,7 @@ export function Events() {
         <p className="t-bot meta-line">Show the code at the door.</p>
       </section>}
       <div className="chiprow ev-kinds" role="group" aria-label="Event type">
-        {kinds.map((k) => <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'all' ? 'Everything' : k}</button>)}
+        {kinds.map((k) => <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'all' ? 'Everything' : k === 'alcohol-free' ? 'Alcohol-free' : k}</button>)}
       </div>
       <div className="stack">
         {list.length === 0 && <p className="empty">Nothing of that kind this week. Try Everything.</p>}

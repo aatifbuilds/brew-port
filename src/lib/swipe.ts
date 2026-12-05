@@ -18,3 +18,13 @@ export function pour(b: Pick<MenuItem, 'fruity' | 'sour' | 'roasty' | 'bitter'>)
   if (b.fruity >= 4) return { liquid: '#F2B33D', foam: '#FFF3DC' }
   return { liquid: '#EBC352', foam: '#FFF8E6' }
 }
+
+/** Colours for zero-proof drinks, by what is in them. */
+export function zeroPour(name: string): { liquid: string; foam: string } {
+  const n = name.toLowerCase()
+  if (n.includes('jamun')) return { liquid: '#6E2C5A', foam: '#E9C6DD' }
+  if (n.includes('kokum')) return { liquid: '#B23A48', foam: '#F6D3D8' }
+  if (n.includes('coconut')) return { liquid: '#EFE6CF', foam: '#FFFFFF' }
+  if (n.includes('ginger')) return { liquid: '#C98A2B', foam: '#F7E6C4' }
+  return { liquid: '#3B2A1E', foam: '#E8D9C2' }
+}

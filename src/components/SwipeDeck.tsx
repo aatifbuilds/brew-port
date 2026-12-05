@@ -4,10 +4,10 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { rupees } from '../lib/reco'
-import { pour, swipeDecision } from '../lib/swipe'
+import { pour, swipeDecision, zeroPour } from '../lib/swipe'
 import type { MenuItem } from '../lib/types'
 
-export type DeckCard = { item: MenuItem; match: number; reason: string }
+export type DeckCard = { item: MenuItem; match: number | null; reason: string }
 
 export function SwipeDeck({ cards, brewery, title, onAdd, onClose }: {
   cards: DeckCard[]; brewery: string; title: string; onAdd: (i: MenuItem) => Promise<void> | void; onClose: () => void
@@ -49,7 +49,7 @@ export function SwipeDeck({ cards, brewery, title, onAdd, onClose }: {
       </div>
       <div className="stack" style={{ gap: 6 }}>
         <h1 className="h1-sub">{title}</h1>
-        <p className="muted small">Ranked by your taste card. Swipe right or tap + to add, left or ✕ to skip.</p>
+        <p className="muted small">Picked for you. Swipe right or tap + to add, left or ✕ to skip.</p>
       </div>
 
       {!done && card && <>
@@ -63,15 +63,15 @@ export function SwipeDeck({ cards, brewery, title, onAdd, onClose }: {
             <motion.span className="deck-stamp add" style={{ opacity: addInk }} aria-hidden="true">ADD</motion.span>
             <motion.span className="deck-stamp skip" style={{ opacity: skipInk }} aria-hidden="true">SKIP</motion.span>
             <div className="deck-art" aria-hidden="true">
-              <span className="deck-match">{card.match}% match</span>
-              <Glass item={card.item} key={card.item.id} />
+              <span className="deck-match">{card.match === null ? (card.item.kind === 'food' ? 'Pairs well' : 'Zero-proof') : `${card.match}% match`}</span>
+              {card.item.kind === 'food' ? <Plate key={card.item.id} /> : <Glass item={card.item} key={card.item.id} />}
             </div>
             <div className="deck-body">
-              <p className="muted small">{card.item.style} · {brewery}</p>
+              <p className="muted small">{card.item.kind === 'beer' ? card.item.style : card.item.kind === 'soft' ? 'Zero-proof' : card.item.diet === 'veg' ? 'Veg' : card.item.diet === 'egg' ? 'Egg' : 'Non-veg'} · {brewery}</p>
               <h2>{card.item.name}</h2>
-              <p className="deck-facts">{card.item.abv}% ABV · {rupees(card.item.price)} a pint</p>
+              <p className="deck-facts">{card.item.kind === 'beer' ? `${card.item.abv}% ABV · ${rupees(card.item.price)} a pint` : rupees(card.item.price)}</p>
               <p className="muted">{card.item.note}</p>
-              <p className="deck-why">{card.reason}</p>
+              {card.reason && <p className="deck-why">{card.reason}</p>}
             </div>
           </motion.div>
         </div>
@@ -88,7 +88,7 @@ export function SwipeDeck({ cards, brewery, title, onAdd, onClose }: {
       {done && <div className="stack-l">
         <section className="on-lime deck-ready" aria-live="polite">
           <h2>Round ready</h2>
-          <p className="muted">{added.length ? `${added.length} beer${added.length > 1 ? 's' : ''} on your table pass, poured when you sit down.` : 'Nothing added. Start over, or add drinks from the menu.'}</p>
+          <p className="muted">{added.length ? `${added.length} ${added.every((a) => a.kind === 'beer') ? 'beer' : 'item'}${added.length > 1 ? 's' : ''} on your table pass, ready when you sit down.` : 'Nothing added. Start over, or add from the menu.'}</p>
           {added.map((a, k) => <div key={`${a.id}-${k}`} className="between deck-line"><span>{a.name}</span><span className="price">{rupees(a.price)}</span></div>)}
         </section>
         <button className="btn btn-primary btn-block" onClick={onClose}>Back to the pass</button>
@@ -100,7 +100,7 @@ export function SwipeDeck({ cards, brewery, title, onAdd, onClose }: {
 }
 
 function Glass({ item }: { item: MenuItem }) {
-  const { liquid, foam } = pour(item)
+  const { liquid, foam } = item.kind === 'soft' ? zeroPour(item.name) : pour(item)
   return (
     <div className="glass">
       <div className="glass-liquid" style={{ background: liquid }}>
@@ -109,6 +109,15 @@ function Glass({ item }: { item: MenuItem }) {
         <span className="glass-bubble" style={{ left: '62%', animationDelay: '1.3s' }} />
       </div>
       <span className="glass-shine" />
+    </div>
+  )
+}
+
+function Plate() {
+  return (
+    <div className="plate" aria-hidden="true">
+      <span className="plate-food" />
+      <span className="plate-steam" /><span className="plate-steam" style={{ left: '56%', animationDelay: '0.7s' }} />
     </div>
   )
 }

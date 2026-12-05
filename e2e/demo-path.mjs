@@ -28,6 +28,7 @@ async function onboard(page, { name, quiz, diet, allergies = [] }) {
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByLabel('First name').fill(name)
   await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: /^Beer, mostly/ }).click()
   for (const q of quiz) await page.getByRole('button', { name: new RegExp(q) }).click()
   await page.getByRole('button', { name: diet, exact: true }).click()
   for (const a of allergies) await page.getByRole('button', { name: a }).click()

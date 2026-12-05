@@ -8,7 +8,7 @@ import { tasteSummary } from '../lib/reco'
 import type { Diet, Profile } from '../lib/types'
 
 type Draft = Omit<Profile, 'id'>
-type Step = 'welcome' | 'age' | 'name' | 'quiz' | 'food' | 'card'
+type Step = 'welcome' | 'age' | 'name' | 'drink' | 'quiz' | 'food' | 'card'
 const START: Draft = { name: '', adult: true, fruity: 3, sour: 2, bitter: 2, roasty: 2, diet: 'nonveg', spice: 1, allergies: [], no_alcohol: false }
 
 interface Q { key: string; title: string; hint: string; options: { label: string; sub: string; apply: (d: Draft) => Draft }[] }
@@ -67,13 +67,13 @@ export default function Join() {
     try { await saveProfile(d); setStep('card') } catch (e) { setErr((e as Error).message) } finally { setSaving(false) }
   }
 
-  const progress = { welcome: 0, age: 1, name: 2, quiz: 3 + q, food: 7, card: 8 }[step]
+  const progress = { welcome: 0, age: 1, name: 2, drink: 3, quiz: 4 + q, food: 8, card: 9 }[step]
 
   return (
     <Screen tabs={false}>
       <TopBar right={fromLink ? 'Opened from a link' : undefined} />
       <div className="progress" aria-hidden="true">
-        <motion.div animate={{ scaleX: progress / 8 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} />
+        <motion.div animate={{ scaleX: progress / 9 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} />
       </div>
 
       <AnimatePresence mode="wait">
@@ -84,10 +84,10 @@ export default function Join() {
           {step === 'welcome' && <>
             <h1>{fromLink ? 'Your crew is picking a brewery.' : 'Plan a brewery night with your crew.'}</h1>
             <p className="lead">{fromLink
-              ? 'Answer four quick taste questions so the picks fit you too. No app, no phone number.'
+              ? 'Answer a few quick taste questions so the picks fit you too. No app, no sign-up.'
               : 'Pick a brewery with your crew from one WhatsApp link, pre-order the first round, and collect a stamp at every brewery in Bengaluru.'}</p>
             <div className="panel">
-              <p><strong>About 30 seconds.</strong> Four taste cards and your food rules. We never ask for your phone number.</p>
+              <p><strong>About 30 seconds.</strong> A few taste cards and your food rules. No sign-up to vote.</p>
             </div>
             <button className="btn btn-primary btn-block" onClick={() => setStep('age')}>Start with my taste</button>
           </>}
@@ -108,9 +108,24 @@ export default function Join() {
             <p className="lead">Just a first name. It shows on the vote and the table pass.</p>
             <div className="field">
               <label htmlFor="nm">First name</label>
-              <input id="nm" className="input" autoComplete="given-name" maxLength={40} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && d.name.trim()) setStep(d.adult ? 'quiz' : 'food') }} />
+              <input id="nm" className="input" autoComplete="given-name" maxLength={40} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && d.name.trim()) setStep(d.adult ? 'drink' : 'food') }} />
             </div>
-            <button className="btn btn-primary btn-block" disabled={!d.name.trim()} onClick={() => { setD({ ...d, name: d.name.trim() }); setStep(d.adult ? 'quiz' : 'food') }}>Continue</button>
+            <button className="btn btn-primary btn-block" disabled={!d.name.trim()} onClick={() => { setD({ ...d, name: d.name.trim() }); setStep(d.adult ? 'drink' : 'food') }}>Continue</button>
+          </>}
+
+          {step === 'drink' && <>
+            <h1>What are you drinking?</h1>
+            <p className="lead">Either way you get the same nights, tables and stamps. We only change what we suggest.</p>
+            <div className="stack">
+              <button className="choice" onClick={() => { setD({ ...d, no_alcohol: false }); setQ(0); setStep('quiz') }}>
+                <span className="choice-label">Beer, mostly</span>
+                <span className="muted">Four quick cards on what you like in a glass</span>
+              </button>
+              <button className="choice" onClick={() => { setD({ ...d, no_alcohol: true }); setStep('food') }}>
+                <span className="choice-label">Nothing alcoholic</span>
+                <span className="muted">Zero-proof drinks and food, no beer suggestions</span>
+              </button>
+            </div>
           </>}
 
           {step === 'quiz' && <>
@@ -126,7 +141,7 @@ export default function Join() {
               ))}
             </div>
             <div className="between">
-              <button className="linkbtn" onClick={() => (q > 0 ? setQ(q - 1) : setStep('name'))}>Back</button>
+              <button className="linkbtn" onClick={() => (q > 0 ? setQ(q - 1) : setStep('drink'))}>Back</button>
               <button className="linkbtn" onClick={() => { setD({ ...d, no_alcohol: true }); setStep('food') }}>I don't drink alcohol</button>
             </div>
           </>}

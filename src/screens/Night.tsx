@@ -270,9 +270,13 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
   } : { beer: [], food: [] }
   const canDrink = !!profile && profile.adult && !profile.no_alcohol
   const [deck, setDeck] = useState(false)
-  const deckCards: DeckCard[] = profile && canDrink
+  // Drinkers get beers ranked by taste; people who don't drink get the zero-proof drinks and food picked for them.
+  const deckCards: DeckCard[] = !profile ? [] : canDrink
     ? recommend(winnerMenu, profile, { kind: 'beer', crew: d.crew.length > 1 ? d.crew : undefined, n: 8 }).map((p) => ({ item: p.item, reason: p.reason, match: Math.max(0, tasteMatch(p.item, profile)) }))
-    : []
+    : [
+      ...winnerMenu.filter((i) => i.kind === 'soft').map((i) => ({ item: i, reason: '', match: null })),
+      ...recommend(winnerMenu, profile, { kind: 'food', n: 3 }).map((p) => ({ item: p.item, reason: p.reason, match: null })),
+    ]
 
   const mineOf = (itemId: string) => d.lines.filter((l) => l.member_id === me?.id && l.item_id === itemId)
   const countOf = (itemId: string) => Math.max(0, mineOf(itemId).reduce((s, l) => s + l.qty, 0) + (delta[itemId] ?? 0))
@@ -371,10 +375,10 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
     })()}
 
     {!closed && <div className="stack">
-      {canDrink && deckCards.length > 0 && <button className="btn btn-primary btn-block pick-round" onClick={() => setDeck(true)}>
+      {deckCards.length > 0 && <button className="btn btn-primary btn-block pick-round" onClick={() => setDeck(true)}>
         {live ? 'Swipe a round' : 'Pick the first round'}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </button>}
-      <button className={`btn ${canDrink && deckCards.length > 0 ? 'btn-ghost' : 'btn-primary'} btn-block`} disabled={busy} onClick={() => setSheet(true)}>{live ? 'Order a round' : 'Add a dish to the pass'}</button>
+      <button className={`btn ${deckCards.length > 0 ? 'btn-ghost' : 'btn-primary'} btn-block`} disabled={busy} onClick={() => setSheet(true)}>{live ? 'Order a round' : 'Add a dish to the pass'}</button>
       {live ? <button className="btn btn-ghost btn-block" disabled={busy} onClick={sameAgain}>Same again for me</button>
         : <button className="btn btn-ghost btn-block" onClick={forward}>Forward to the group</button>}
       {live && <div className="calls" role="group" aria-label="Call staff">

@@ -37,3 +37,7 @@ docs/plan-prod-pass.md
 HANDOFF.md
 docs/spec.txt
 docs/review-*.md
+
+# internal notes
+docs/decisions/
+docs/design/direction-taproom-print.md

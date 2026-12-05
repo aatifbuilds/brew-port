@@ -42,13 +42,13 @@ async function fails(uid, sql, params = []) {
 }
 
 const cat = await as(X, `select count(*)::int n from menu_items`)
-ok(cat.rows[0].n === 108, `catalogue readable (${cat.rows[0].n} menu items)`)
+ok(cat.rows[0].n === 126, `catalogue readable (${cat.rows[0].n} menu items)`)
 
 await as(H, `insert into profiles (id,name,fruity,sour,bitter,roasty,diet) values ($1,'Asha',5,3,1,0,'veg')`, [H])
 await as(F, `insert into profiles (id,name,fruity,sour,bitter,roasty,diet,allergies) values ($1,'Neel',2,1,3,4,'nonveg','{nuts}')`, [F])
 ok(await fails(F, `insert into profiles (id,name) values ($1,'Fake')`, [H]), 'cannot create a profile for someone else')
 
-const night = (await as(H, `select create_night('Asha''s Friday crew', current_date, '8:30 PM', 8, array['copperline','hopshed','kettle-kiln']) id`)).rows[0].id
+const night = (await as(H, `select create_night('Asha''s Friday crew', (now() at time zone 'Asia/Kolkata')::date, '8:30 PM', 8, array['copperline','hopshed','kettle-kiln']) id`)).rows[0].id
 ok(!!night, 'host creates a night')
 ok((await as(F, `select * from nights where id = $1`, [night])).rows.length === 0, 'a stranger cannot read the night before joining')
 const prev = (await as(F, `select * from night_preview($1)`, [night])).rows[0]
@@ -89,9 +89,9 @@ ok(!(await as(S, `select console_unlock('copperline','0000') u`)).rows[0].u, 'wr
 ok((await as(S, `select console_unlock('copperline','432198') u`)).rows[0].u, 'right PIN unlocks the console')
 for (let i = 0; i < 5; i++) await as(X, `select console_unlock('copperline','000000')`).catch(() => {})
 ok(await fails(X, `select console_unlock('copperline','432198')`), 'after 5 wrong PINs even the right one is locked out')
-ok(await fails(H, `select create_night('x', current_date, '25:99 PM', 4, array['copperline'])`), 'junk time slot refused')
-ok(await fails(H, `select create_night('x', current_date + 60, '8:00 PM', 4, array['copperline'])`), 'date far ahead refused')
-ok(await fails(H, `select create_night('x', current_date, '8:00 PM', 4, array['not-a-brewery'])`), 'unknown brewery refused')
+ok(await fails(H, `select create_night('x', (now() at time zone 'Asia/Kolkata')::date, '25:99 PM', 4, array['copperline'])`), 'junk time slot refused')
+ok(await fails(H, `select create_night('x', (now() at time zone 'Asia/Kolkata')::date + 60, '8:00 PM', 4, array['copperline'])`), 'date far ahead refused')
+ok(await fails(H, `select create_night('x', (now() at time zone 'Asia/Kolkata')::date, '8:00 PM', 4, array['not-a-brewery'])`), 'unknown brewery refused')
 ok(await fails(S, `select staff_pin from app_config`), 'nobody can read the PIN through the API')
 const consoleRows = (await as(S, `select count(*)::int n from bookings where brewery_id = 'copperline'`)).rows[0].n
 ok(consoleRows === 6, `console sees its 6 bookings (5 sample + the crew)`)

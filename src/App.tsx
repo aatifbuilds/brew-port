@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { InkDefs, Spinner } from './components/craft'
 import { AppProvider, useApp } from './lib/app'
@@ -11,6 +11,9 @@ import Join from './screens/Join'
 import Night from './screens/Night'
 import Passport from './screens/Passport'
 import { PlanHome, PlanNew } from './screens/Plan'
+
+// DEV-only design mock of the planned phone check at booking; dropped from the live build.
+const Verify = import.meta.env.DEV ? lazy(() => import('./screens/Verify')) : null
 
 function NeedsProfile({ children }: { children: ReactNode }) {
   const { profile } = useApp()
@@ -49,6 +52,7 @@ function Gate() {
       <Route path="/events" element={<Events />} />
       <Route path="/me" element={<Profile />} />
       <Route path="/staff" element={<Console />} />
+      {Verify && <Route path="/verify" element={<Suspense fallback={<Spinner />}><Verify /></Suspense>} />}
       <Route path="/console" element={<Navigate to="/staff" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

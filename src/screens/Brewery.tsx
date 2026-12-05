@@ -75,6 +75,15 @@ export default function Brewery() {
         {food.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} />)}
       </section>}
 
+      {!canDrink && <section className="panel stack zp-bar" aria-labelledby="zp-h" style={{ gap: 0 }}>
+        <div className="stack" style={{ gap: 4, paddingBottom: 6 }}>
+          <span className="tag zp-tag">Zero-proof</span>
+          <h2 id="zp-h">The zero-proof bar</h2>
+          <p className="muted small">Made here, no alcohol. Same table, same round, same stamp.</p>
+        </div>
+        {items.filter((i) => i.kind === 'soft').map((i) => <ItemRow key={i.id} item={i} />)}
+      </section>}
+
       {canDrink && <section className="stack fw-wrap" aria-labelledby="fw-h">
         <div>
           <h2 id="fw-h">Find your pour</h2>

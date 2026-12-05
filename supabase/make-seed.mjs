@@ -90,6 +90,10 @@ breweries.forEach((b, bi) => {
   })
   lines.push(`insert into public.menu_items (id,brewery_id,name,kind,note,diet,price,sort) values (${q(`${b.id}-s1`)},${q(b.id)},'Kokum soda','soft','House-made, no alcohol','veg',160,30) on conflict (id) do nothing;`)
   lines.push(`insert into public.menu_items (id,brewery_id,name,kind,note,diet,price,sort) values (${q(`${b.id}-s2`)},${q(b.id)},'Cold-brew tonic','soft','No alcohol','veg',220,31) on conflict (id) do nothing;`)
+  // More zero-proof drinks, so people who don't drink get a real menu (no alcohol-free beers: some non-drinkers avoid them).
+  ;[['Jamun & lime fizz', 'Tart jamun, lime, soda', 190], ['Tender coconut cooler', 'Coconut water, mint', 180], ['Masala ginger brew', 'Fresh ginger, jaggery, black salt', 170]].forEach(([nm, note, price], i) => {
+    lines.push(`insert into public.menu_items (id,brewery_id,name,kind,note,diet,price,sort) values (${q(`${b.id}-s${i + 3}`)},${q(b.id)},${q(nm)},'soft',${q(note)},'veg',${price},${32 + i}) on conflict (id) do update set name=excluded.name,note=excluded.note,price=excluded.price;`)
+  })
 })
 
 const ev = [
