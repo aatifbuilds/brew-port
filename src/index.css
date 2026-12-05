@@ -63,6 +63,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--line) var(--bg); scrollbar-width: thin; }
+/* The tab bar is fixed over the bottom 67px: keep focused or scrolled-to items above it. */
+html { scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 84px); }
 body {
   margin: 0;
   background: var(--bg);
