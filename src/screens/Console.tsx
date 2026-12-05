@@ -63,17 +63,21 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
   const [sel, setSel] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [view, setView] = useState<'tonight' | 'upcoming'>('tonight')
   const { data, reload } = useLive(async () => {
-    // Tonight's bookings (seeded rows always show, whatever day the seed ran).
-    const bk = await supabase.from('bookings').select('*').eq('brewery_id', bid).or(`booked_for.eq.${today()},sample.eq.true`)
+    // Tonight plus every later day (seeded rows count as tonight, whatever day the seed ran).
+    const day = today()
+    const bk = await supabase.from('bookings').select('*').eq('brewery_id', bid).or(`booked_for.gte.${day},sample.eq.true`)
     if (bk.error) throw bk.error
-    const bookings = (bk.data as Booking[]).sort((x, y) => toMin(x.slot) - toMin(y.slot) || x.created_at.localeCompare(y.created_at))
-    const ids = bookings.filter((x) => !x.sample).map((x) => x.id)
+    const all = (bk.data as Booking[]).sort((x, y) => x.booked_for.localeCompare(y.booked_for) || toMin(x.slot) - toMin(y.slot) || x.created_at.localeCompare(y.created_at))
+    const bookings = all.filter((x) => x.sample || x.booked_for === day)
+    const upcoming = all.filter((x) => !x.sample && x.booked_for > day)
+    const ids = all.filter((x) => !x.sample).map((x) => x.id)
     const [lr, cr] = ids.length ? await Promise.all([
       supabase.from('order_lines').select('*').in('booking_id', ids).order('created_at'),
       supabase.from('table_calls').select('*').in('booking_id', ids).is('done_at', null).order('created_at'),
     ]) : [{ data: [] }, { data: [] }]
-    return { bookings, lines: (lr.data ?? []) as OrderLine[], calls: (cr.data ?? []) as TableCall[] }
+    return { bookings, upcoming, lines: (lr.data ?? []) as OrderLine[], calls: (cr.data ?? []) as TableCall[] }
   }, [{ table: 'bookings', filter: `brewery_id=eq.${bid}` }, { table: 'order_lines' }, { table: 'table_calls' }], [bid])
 
   const stats = useMemo(() => {
@@ -96,7 +100,10 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
   }
 
   if (!data || !stats) return <div className="console"><aside /><main><Spinner /></main></div>
-  const selected = data.bookings.find((x) => x.id === sel) ?? null
+  const rows = view === 'tonight' ? data.bookings : data.upcoming
+  const pending = data.upcoming.filter((x) => x.status === 'requested').length
+  const dayLabel = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+  const selected = [...data.bookings, ...data.upcoming].find((x) => x.id === sel) ?? null
   const selLines = selected ? data.lines.filter((l) => l.booking_id === selected.id) : []
 
   return (
@@ -105,7 +112,8 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
         <span className="logo" style={{ fontSize: '1.6rem' }}>Brew<span>Port</span> for breweries</span>
         <p className="muted" style={{ marginBottom: 18 }}>{b.name} · {b.area}</p>
         <div className="navs stack" style={{ gap: 4 }}>
-          <span className="navitem on" aria-current="page">Tonight</span>
+          <button type="button" className={`navitem${view === 'tonight' ? ' on' : ''}`} aria-current={view === 'tonight' ? 'page' : undefined} onClick={() => { setView('tonight'); setSel(null) }}>Tonight</button>
+          <button type="button" className={`navitem${view === 'upcoming' ? ' on' : ''}`} aria-current={view === 'upcoming' ? 'page' : undefined} onClick={() => { setView('upcoming'); setSel(null) }}>Upcoming{pending > 0 && <span className="callbadge">{pending} new</span>}</button>
         </div>
         {staffOf.length > 1 && <select className="input" style={{ marginTop: 16 }} value={bid} onChange={(e) => onSwitch(e.target.value)} aria-label="Switch brewery">{staffOf.map((s) => <option key={s} value={s}>{brewery(s)?.name}</option>)}</select>}
         <div style={{ marginTop: 'auto' }} className="stack">
@@ -136,13 +144,13 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
             <table>
               <thead><tr><th>Time</th><th>Group</th><th>Size</th><th>Pre-order</th><th>Taste</th><th>Visits</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead>
               <tbody>
-                {data.bookings.map((x) => {
+                {rows.map((x) => {
                   const lines = data.lines.filter((l) => l.booking_id === x.id)
                   const pre = x.sample ? x.preorder_note : lines.length ? Object.entries(lines.reduce<Record<string, number>>((a, l) => { const nm = item(l.item_id)?.name ?? '?'; a[nm] = (a[nm] ?? 0) + l.qty; return a }, {})).map(([nm, q]) => (q > 1 ? `${q} ${nm}` : nm)).slice(0, 3).join(', ') + (lines.length > 3 ? '…' : '') : null
                   const action = x.status === 'requested' ? ['confirmed', 'Confirm'] : x.status === 'confirmed' ? ['seated', 'Seat'] : x.status === 'seated' ? ['closed', 'Close'] : null
                   return (
                     <tr key={x.id} className={`${!x.sample ? 'clickable' : ''}${sel === x.id ? ' sel' : ''}`} onClick={() => !x.sample && setSel(x.id)}>
-                      <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{x.slot.replace(' PM', '')}</td>
+                      <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{view === 'upcoming' && <span style={{ display: 'block', fontWeight: 600, color: 'var(--ink-muted)', fontSize: '0.85rem' }}>{dayLabel(x.booked_for)}</span>}{x.slot.replace(' PM', '')}</td>
                       <td style={{ fontWeight: 600 }}>{!x.sample && <span className="live-dot" title="Booked on Brew Port" />}{x.group_name}{data.calls.filter((c) => c.booking_id === x.id).map((c) => <span key={c.id} className="callbadge">{c.reason === 'bill' ? 'Bill' : c.reason === 'water' ? 'Water' : 'Help'}</span>)}</td>
                       <td>{x.party_size}</td>
                       <td style={{ color: pre ? 'var(--ink)' : 'var(--ink-muted)' }}>{pre ?? 'None yet'}</td>
@@ -155,7 +163,7 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
                 })}
               </tbody>
             </table>
-            {data.bookings.length === 0 && <p className="empty" style={{ color: 'var(--ink-muted)' }}>No bookings tonight yet.</p>}
+            {rows.length === 0 && <p className="empty" style={{ color: 'var(--ink-muted)' }}>{view === 'tonight' ? 'No bookings tonight yet.' : 'No bookings for the coming days yet.'}</p>}
           </section>
 
           <div className="stack-l">

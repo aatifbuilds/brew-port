@@ -257,7 +257,9 @@ html { scrollbar-color: var(--line) var(--ground); }
 /* ---------- Console (desktop) ---------- */
 .console { display: grid; grid-template-columns: 260px 1fr; min-height: 100dvh; max-width: none; }
 .console aside { background: var(--ground); border-right: 1px solid var(--line); padding: 28px 22px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100dvh; }
-.console aside .navitem { padding: 12px 14px; border-radius: 12px; color: var(--faint); font-weight: 600; cursor: default; }
+.console aside .navitem { padding: 12px 14px; border-radius: 12px; font: inherit; color: var(--faint); font-weight: 600; cursor: pointer; background: none; border: 0; text-align: left; min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.console aside .navitem:hover { color: var(--text); }
+.console aside .navitem:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .console aside .navitem .soon { font-size: 0.72rem; font-weight: 700; margin-left: 6px; color: var(--faint); border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; }
 .console aside .navitem.on { background: var(--ground-3); color: var(--text); }
 .console main {
