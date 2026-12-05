@@ -547,3 +547,9 @@ h1.h1-sub { font-size: 1.5625rem; line-height: 1.04; letter-spacing: -0.02em; }
   .console aside .cbrew { margin: 6px 0 12px; }
   .console aside .navs { flex-direction: row; }
 }
+
+/* ---------- Prompt 5 polish ---------- */
+.vote .mine { display: inline-flex; align-items: center; gap: 4px; }
+.vote .mine svg { width: 11px; height: 11px; }
+.linkbtn { min-width: 44px; }
+.stamp-empty { border-color: color-mix(in srgb, var(--muted) 45%, transparent); }
