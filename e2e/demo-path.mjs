@@ -23,11 +23,12 @@ async function open(name, opts) {
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true })
 
 async function onboard(page, { name, quiz, diet, allergies = [] }) {
-  await page.getByRole('button', { name: /Start with my taste/ }).click()
-  await page.getByLabel('Date of birth').fill('1996-04-12')
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await page.getByLabel('First name').fill(name)
-  await page.getByRole('button', { name: 'Continue' }).click()
+  // The optional taste card. People who already gave a name skip straight to the drink question.
+  if (await page.getByLabel('Your first name').isVisible().catch(() => false)) {
+    await page.getByLabel('Your first name').fill(name)
+    await page.getByRole('button', { name: 'Yes', exact: true }).click()
+    await page.getByRole('button', { name: 'Continue' }).click()
+  }
   await page.getByRole('button', { name: /^Beer, mostly/ }).click()
   for (const q of quiz) await page.getByRole('button', { name: new RegExp(q) }).click()
   await page.getByRole('button', { name: diet, exact: true }).click()
@@ -42,12 +43,13 @@ try {
   await host.goto(BASE + '#/')
   await host.getByRole('heading', { name: /Plan a brewery night/ }).waitFor()
   await shot(host, '01-home')
-  await host.getByRole('link', { name: 'Make my taste card' }).click()
+  await host.getByRole('link', { name: 'Browse breweries' }).click()
+  await host.getByRole('link', { name: /Make your taste card to rank these/ }).click()
   await onboard(host, { name: 'Asha', quiz: ['Yes, bring it', 'Curious', 'Easy on it', 'Light'], diet: 'Veg' })
   await shot(host, '02-taste-card')
-  pass('host makes a taste card (age check, name, 4 quiz cards, food rules)')
+  pass('host makes the optional taste card (name, 21+, 4 quiz cards, food rules)')
 
-  await host.getByRole('button', { name: 'Find a brewery' }).click()
+  await host.getByRole('button', { name: 'See breweries for me' }).click()
   await host.getByRole('heading', { name: 'Where tonight?' }).waitFor()
   await host.getByText('Best match').waitFor()
   await shot(host, '03-discover')
@@ -70,11 +72,12 @@ try {
   await friend.getByText('Asha invited you').waitFor()
   await shot(friend, '05-invite')
   await friend.getByRole('button', { name: 'Join the vote' }).click()
-  await onboard(friend, { name: 'Neel', quiz: ['A little', 'Skip sour', 'Hop me up', 'Dark'], diet: 'Non-veg', allergies: ['nuts'] })
-  await friend.getByRole('button', { name: 'Go to the vote' }).click()
-  await friend.getByRole('button', { name: 'Join as Neel' }).click()
+  const sheet = friend.getByRole('dialog', { name: 'Join the vote' })
+  await sheet.getByLabel('Your first name').fill('Neel')
+  await sheet.getByRole('button', { name: 'Yes', exact: true }).click()
+  await sheet.getByRole('button', { name: 'Join the vote' }).click()
   await friend.getByRole('heading', { name: 'Where tonight?' }).waitFor()
-  pass('friend joins from the link with no install or login')
+  pass('friend joins from the link with a first name only (no quiz, no install, no login)')
 
   await friend.locator('button.vote').nth(1).click()
   await friend.locator('.mine').waitFor()
@@ -91,6 +94,8 @@ try {
   pass('demo friends fill the vote; both phones show 6 votes')
 
   await host.getByRole('button', { name: 'Close the vote' }).click()
+  // Fewer votes than the crew size: the host is asked first.
+  if (await host.getByRole('button', { name: 'Close anyway' }).isVisible().catch(() => false)) await host.getByRole('button', { name: 'Close anyway' }).click()
   await host.getByRole('heading', { name: 'Copperline Brewing' }).waitFor()
   await host.getByRole('button', { name: 'Request the table' }).click()
   await host.getByLabel('Table pass').waitFor()
