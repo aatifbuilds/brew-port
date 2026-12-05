@@ -279,8 +279,8 @@ select.input { -webkit-appearance: none; appearance: none; height: 52px; padding
 .s-served { background: var(--lime); color: var(--on-lime); }
 
 /* ---------- Passport ---------- */
-.stamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
-.stamp-slot { aspect-ratio: 1; display: grid; place-items: center; }
+.stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 12px; padding: 18px 16px; }
+.stamp-slot { aspect-ratio: 1; display: grid; place-items: center; min-width: 0; }
 .passport-page { position: relative; padding: 24px 20px 20px; }
 .stamp-empty { width: 86%; aspect-ratio: 1; border-radius: 50%; border: 2px dashed var(--line); display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 0.8125rem; font-weight: 600; line-height: 1.2; padding: 8px; }
 
@@ -491,3 +491,10 @@ h1.h1-sub { font-size: 1.5625rem; line-height: 1.04; letter-spacing: -0.02em; }
 .size-stepper .add { min-width: 52px; min-height: 52px; font-size: 1.5rem; line-height: 1; }
 .size-count { text-align: center; font-family: var(--display); font-weight: 900; font-size: 2rem; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .sticky-cta { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 84px); z-index: 5; box-shadow: var(--glow), 0 -16px 20px 2px var(--bg); }
+
+/* ---------- Passport ---------- */
+.tier { gap: 10px; }
+.tier-name { font-family: var(--display); font-weight: 700; font-size: 1.0625rem; line-height: 22px; }
+.tier .progress { height: 8px; }
+.tier .progress > div { transition: transform 600ms var(--out); }
+.sk-stamps { height: 260px; border-radius: var(--radius-l); }

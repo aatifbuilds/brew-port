@@ -55,7 +55,7 @@ const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) |
 /* An ink stamp: double ring, the brewery name around the edge, its mark and the date.
    A fresh stamp lands like a club hand-stamp: from 1.8x, blurred and tilted, down to the page with a cobalt glow that settles. */
 const OUT = [0.16, 1, 0.3, 1] as const
-export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104 }: { b: Brewery; date: string; kind?: string; fresh?: boolean; size?: number }) {
+export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104, fluid = false }: { b: Brewery; date: string; kind?: string; fresh?: boolean; size?: number; fluid?: boolean }) {
   const reduce = useReducedMotion()
   const rot = (hash(b.id + date) % 14) - 7
   const ink = kind === 'first' ? 'var(--stamp-first)' : 'var(--cobalt-text)'
@@ -71,11 +71,11 @@ export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104 }:
         ? { scale: 1, opacity: 1, rotate: rot, filter: ['blur(8px) drop-shadow(0 0 0px rgb(58 61 255 / 0))', 'blur(0px) drop-shadow(0 0 18px rgb(58 61 255 / 0.75))', 'blur(0px) drop-shadow(0 0 4px rgb(58 61 255 / 0.25))'] }
         : { scale: 1, opacity: 1, rotate: rot }}
       transition={land ? { duration: 0.8, ease: OUT, filter: { duration: 1.6, times: [0, 0.4, 1], ease: OUT } } : fresh ? { duration: 0.15 } : { duration: 0 }}
-      style={{ width: size, height: size, color: ink }}
+      style={fluid ? { width: '100%', aspectRatio: '1', color: ink } : { width: size, height: size, color: ink }}
       role="img"
       aria-label={`${b.name} stamp, ${label}${kind === 'first' ? ', first visit' : ''}`}
     >
-      <svg viewBox="0 0 120 120" width={size} height={size} style={{ filter: 'url(#ink-rough)' }}>
+      <svg viewBox="0 0 120 120" width={fluid ? '100%' : size} height={fluid ? '100%' : size} style={{ filter: 'url(#ink-rough)', display: 'block' }}>
         <defs><path id={id} d="M60 101 A41 41 0 1 1 60 19 A41 41 0 1 1 60 101" /></defs>
         <circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" strokeWidth="3.5" />
         <circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" strokeWidth="2" />
