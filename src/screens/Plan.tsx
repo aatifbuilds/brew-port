@@ -32,7 +32,7 @@ export function PlanHome() {
         {nights?.map((n) => {
           const b = brewery(n.winner)
           return (
-            <Link key={n.id} to={`/n/${n.id}`} className="card-link">
+            <Link key={n.id} to={`/n/${n.id}`} className="card-link" aria-label={`${n.title}, ${fmtDate(n.night_date)}, ${STATUS[n.status]}`}>
               <article className="panel row" style={{ padding: 16, gap: 14 }}>
                 {b ? <Label b={b} size={56} /> : <div style={{ width: 56, height: 56, borderRadius: 14, border: '2px dashed var(--faint)' }} />}
                 <div className="grow">

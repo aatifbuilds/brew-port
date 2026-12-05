@@ -235,6 +235,13 @@ create policy read_stamps on public.stamps for select to authenticated using (us
 drop policy if exists read_staff on public.staff;
 create policy read_staff on public.staff for select to authenticated using (user_id = auth.uid());
 
+-- Explicit grants (new Supabase projects no longer expose tables to the API automatically).
+grant usage on schema public to anon, authenticated;
+grant select on public.breweries, public.menu_items, public.events to anon, authenticated;
+grant select on public.profiles, public.nights, public.night_members, public.votes, public.bookings,
+  public.order_lines, public.stamps, public.staff to authenticated;
+grant insert, update, delete on public.profiles to authenticated;
+
 revoke insert, update, delete on public.breweries, public.menu_items, public.events, public.nights,
   public.night_members, public.votes, public.bookings, public.order_lines, public.stamps,
   public.staff, public.app_config from anon, authenticated;
@@ -460,6 +467,8 @@ create trigger trg_stamp_on_serve after update of status on public.order_lines
 for each row execute function public.stamp_on_serve();
 
 revoke execute on function public.stamp_on_serve() from public, anon, authenticated;
+grant execute on function public.is_member(uuid), public.is_staff(text), public.can_see_booking(uuid),
+  public.shares_night(uuid), public.my_member(uuid) to anon, authenticated;
 grant execute on function public.night_preview(uuid), public.create_night(text,date,text,int,text[]),
   public.join_night(uuid), public.cast_vote(uuid,text), public.demo_fill(uuid), public.close_vote(uuid),
   public.request_booking(uuid,text,text), public.add_order(uuid,text,int), public.remove_order(uuid),

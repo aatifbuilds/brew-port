@@ -1,0 +1,158 @@
+// End-to-end demo path against the real Supabase project, as three separate phones:
+// host (Asha), friend (Neel) and brewery staff (console). Run after `node e2e/staff-id.mjs`
+// and granting that staff id. Usage: node e2e/demo-path.mjs   (BASE_URL to test the live site)
+import { mkdirSync } from 'node:fs'
+import { chromium, BASE } from './pw.mjs'
+
+const OUT = 'shots/e2e'
+mkdirSync(OUT, { recursive: true })
+const browser = await chromium.launch()
+const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
+const errors = []
+let step = 0
+const pass = (m) => console.log(`PASS  ${++step}. ${m}`)
+
+async function open(name, opts) {
+  const ctx = await browser.newContext(opts)
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin }).catch(() => {})
+  const page = await ctx.newPage()
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`[${name}] ${m.text()}`) })
+  page.on('pageerror', (e) => errors.push(`[${name}] ${e.message}`))
+  return page
+}
+const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true })
+
+async function onboard(page, { name, quiz, diet, allergies = [] }) {
+  await page.getByRole('button', { name: /Start with my taste/ }).click()
+  await page.getByLabel('Date of birth').fill('1996-04-12')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByLabel('First name').fill(name)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  for (const q of quiz) await page.getByRole('button', { name: new RegExp(q) }).click()
+  await page.getByRole('button', { name: diet, exact: true }).click()
+  for (const a of allergies) await page.getByRole('button', { name: a }).click()
+  await page.getByRole('button', { name: 'Make my taste card' }).click()
+  await page.getByText(`${name}'s taste card`).waitFor()
+}
+
+try {
+  // ---------- Host ----------
+  const host = await open('host', phone)
+  await host.goto(BASE + '#/')
+  await host.getByRole('heading', { name: /Plan the night/ }).waitFor()
+  await shot(host, '01-home')
+  await host.getByRole('link', { name: 'Make my taste card' }).click()
+  await onboard(host, { name: 'Asha', quiz: ['Yes, bring it', 'Curious', 'Easy on it', 'Light'], diet: 'Veg' })
+  await shot(host, '02-taste-card')
+  pass('host makes a taste card (age check, name, 4 quiz cards, food rules)')
+
+  await host.getByRole('button', { name: 'Find a brewery' }).click()
+  await host.getByRole('heading', { name: 'Where tonight?' }).waitFor()
+  await host.getByText('Best match').waitFor()
+  await shot(host, '03-discover')
+  await host.getByRole('link', { name: /Copperline Brewing/ }).click()
+  await host.getByRole('heading', { name: 'For you' }).waitFor()
+  await shot(host, '04-brewery')
+  pass('discover ranks breweries; brewery page shows picks with reasons')
+
+  await host.getByRole('link', { name: 'Plan a night here' }).click()
+  await host.getByRole('heading', { name: 'New night' }).waitFor()
+  await host.getByRole('button', { name: 'Start the vote' }).click()
+  await host.waitForURL(/#\/n\//)
+  const nightUrl = host.url()
+  await host.getByRole('heading', { name: 'Where tonight?' }).waitFor()
+  pass(`host starts a night: ${nightUrl.split('#')[1]}`)
+
+  // ---------- Friend opens the WhatsApp link ----------
+  const friend = await open('friend', phone)
+  await friend.goto(nightUrl)
+  await friend.getByText('Asha invited you').waitFor()
+  await shot(friend, '05-invite')
+  await friend.getByRole('button', { name: 'Join the vote' }).click()
+  await onboard(friend, { name: 'Neel', quiz: ['A little', 'Skip sour', 'Hop me up', 'Dark'], diet: 'Non-veg', allergies: ['nuts'] })
+  await friend.getByRole('button', { name: 'Go to the vote' }).click()
+  await friend.getByRole('button', { name: 'Join as Neel' }).click()
+  await friend.getByRole('heading', { name: 'Where tonight?' }).waitFor()
+  pass('friend joins from the link with no install or login')
+
+  await friend.locator('button.vote').nth(1).click()
+  await friend.locator('.mine').waitFor()
+  await host.locator('.avatar .tick').first().waitFor()
+  pass('friend votes; host sees it live')
+
+  await host.locator('button.vote').first().click()
+  await host.getByRole('button', { name: /Demo: add 4 sample/ }).click()
+  await host.getByText(/6 of \d+ voted/).waitFor()
+  await shot(host, '06-vote')
+  await friend.getByText(/6 of \d+ voted/).waitFor({ timeout: 15000 })
+  pass('demo friends fill the vote; both phones show 6 votes')
+
+  await host.getByRole('button', { name: 'Close the vote' }).click()
+  await host.getByRole('heading', { name: 'Copperline Brewing' }).waitFor()
+  await host.getByRole('button', { name: 'Request the table' }).click()
+  await host.getByLabel('Table pass').waitFor()
+  await friend.getByLabel('Table pass').waitFor({ timeout: 15000 })
+  pass('host closes the vote and requests the table; the table pass appears on both phones')
+
+  await friend.getByRole('button', { name: 'Add a dish to the pass' }).click()
+  await friend.getByRole('dialog').waitFor()
+  await shot(friend, '07-add-sheet')
+  await friend.getByRole('dialog').locator('.add').first().click()
+  await friend.getByText(/added to the pass/).waitFor()
+  await friend.getByRole('button', { name: 'Done' }).click()
+  await host.getByRole('heading', { name: 'The pre-order' }).waitFor({ timeout: 15000 })
+  await shot(host, '08-table-pass')
+  pass('friend pre-orders from crew picks; host sees the pre-order')
+
+  // ---------- Staff console ----------
+  const staff = await open('staff', { viewport: { width: 1440, height: 900 }, storageState: '.e2e/staff.json' })
+  await staff.goto(BASE + '#/console')
+  await staff.getByRole('heading', { name: /Tonight,/ }).waitFor()
+  const row = staff.locator('tr', { hasText: "Asha's crew" }).last()
+  await row.waitFor()
+  await shot(staff, '09-console')
+  await row.getByRole('button', { name: 'Confirm' }).click()
+  await host.getByText('Confirmed', { exact: true }).waitFor({ timeout: 15000 })
+  pass('staff confirms; host sees Confirmed')
+
+  await row.getByRole('button', { name: 'Seat' }).click()
+  await host.getByRole('button', { name: 'Order a round' }).waitFor({ timeout: 15000 })
+  await friend.getByRole('button', { name: 'Order a round' }).waitFor({ timeout: 15000 })
+  pass('staff seats the table; both phones switch to At the table')
+
+  await host.getByRole('button', { name: 'Order a round' }).click()
+  await host.getByRole('dialog').locator('.add').first().click()
+  await host.getByText(/sent to the bar/).waitFor()
+  await host.getByRole('button', { name: 'Done' }).click()
+  pass('host orders a round from their own phone')
+
+  await row.click()
+  await staff.getByLabel('Table orders').waitFor()
+  await staff.getByLabel('Table orders').getByRole('button', { name: 'Start' }).first().waitFor({ timeout: 15000 })
+  await shot(staff, '10-console-table')
+  await staff.getByLabel('Table orders').getByRole('button', { name: 'Start' }).first().click()
+  await staff.getByLabel('Table orders').getByRole('button', { name: 'Served' }).first().click()
+  await host.getByText('Stamp collected').waitFor({ timeout: 20000 })
+  await friend.getByText('Stamp collected').waitFor({ timeout: 20000 })
+  await host.waitForTimeout(700)
+  await shot(host, '11-stamp')
+  pass('staff serves an item; a stamp lands on BOTH phones live')
+
+  await host.getByRole('link', { name: 'Open my passport' }).click()
+  await host.getByRole('heading', { name: "Asha's passport" }).waitFor()
+  await host.getByRole('img', { name: /Copperline Brewing stamp/ }).waitFor()
+  await shot(host, '12-passport')
+  pass('passport shows the Copperline stamp, tier and next pick')
+
+  await row.getByRole('button', { name: 'Close' }).click()
+  await friend.getByText('The bill').waitFor({ timeout: 15000 })
+  await shot(friend, '13-bill')
+  pass('staff closes the table; the bill shows per person')
+} catch (e) {
+  console.log(`FAIL  after step ${step}: ${e.message.split('\n').slice(0,14).join('\n')}`)
+  process.exitCode = 1
+} finally {
+  const real = errors.filter((e) => !/favicon|DevTools/.test(e))
+  console.log(real.length ? `Console errors (${real.length}):\n${real.slice(0, 10).join('\n')}` : 'Console errors: 0')
+  await browser.close()
+}

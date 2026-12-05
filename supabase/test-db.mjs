@@ -17,8 +17,8 @@ await db.exec(`
   grant usage on schema public to anon, authenticated;
   grant usage on schema auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;
-  alter default privileges in schema public grant all on functions to anon, authenticated;
+  -- Worst case for a new Supabase project: no automatic table grants and no default function execute.
+  alter default privileges in schema public revoke execute on functions from public;
   create publication supabase_realtime;
 `)
 const schema = read('./schema.sql').replace('create extension if not exists pgcrypto;', '')
