@@ -9,7 +9,7 @@ const item = (o: Partial<MenuItem>): MenuItem => ({
 })
 const person = (o: Partial<Profile> = {}): Profile => ({
   id: 'p', name: 'P', adult: true, fruity: 5, sour: 3, bitter: 1, roasty: 0,
-  diet: 'nonveg', spice: 2, allergies: [], no_alcohol: false, ...o,
+  diet: 'nonveg', spice: 2, allergies: [], no_alcohol: false, taste_set: true, ...o,
 })
 
 const menu: MenuItem[] = [

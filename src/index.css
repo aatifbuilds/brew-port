@@ -278,7 +278,7 @@ select.input { -webkit-appearance: none; appearance: none; height: 52px; padding
 /* ---------- Bottom tabs ---------- */
 .tabs {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 480px; z-index: 50;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--bg); border-top: 1px solid var(--line); padding: 6px 8px calc(env(safe-area-inset-bottom) + 6px);
 }
 .tabs a { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 0.8125rem; border-radius: var(--radius-s); transition: transform 300ms var(--spring); }
@@ -330,7 +330,7 @@ select.input { -webkit-appearance: none; appearance: none; height: 52px; padding
 .console aside .navitem.on { background: var(--surface); color: var(--text); }
 .console main { background: var(--bg); color: var(--text); padding: 34px 40px 60px; display: flex; flex-direction: column; gap: 24px; }
 .console main h1 { font-size: 2.25rem; }
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-radius: var(--radius-l); padding: 22px 24px; gap: 18px; }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-radius: var(--radius-l); padding: 22px 24px; gap: 18px; }
 .kpis .v { font-family: var(--display); font-size: 2.25rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
 .kpis .k, .kpis .s { color: var(--muted); font-size: 0.875rem; }
 .cgrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }

@@ -20,6 +20,8 @@ export interface Profile {
   id: string; name: string; adult: boolean
   fruity: number; sour: number; bitter: number; roasty: number
   diet: Diet; spice: number; allergies: string[]; no_alcohol: boolean
+  /** false = joined with just a name; beer taste unknown. */
+  taste_set: boolean
 }
 
 export interface Night {

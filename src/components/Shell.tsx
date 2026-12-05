@@ -12,7 +12,7 @@ export function TopBar({ right }: { right?: ReactNode }) {
 }
 
 export function Tabs() {
-  const tabs = [['/plan', 'Plan'], ['/passport', 'Passport'], ['/discover', 'Discover'], ['/events', 'Events']]
+  const tabs = [['/plan', 'Plan'], ['/passport', 'Passport'], ['/discover', 'Discover'], ['/events', 'Events'], ['/me', 'You']]
   return (
     <nav className="tabs" aria-label="Main">
       {tabs.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}

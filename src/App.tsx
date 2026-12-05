@@ -1,6 +1,8 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { InkDefs, Spinner } from './components/craft'
+import { QuickEntryForm } from './components/QuickEntry'
+import { Screen, TopBar } from './components/Shell'
 import { AppProvider, useApp } from './lib/app'
 import { configured } from './lib/supabase'
 import Brewery from './screens/Brewery'
@@ -15,11 +17,17 @@ import { PlanHome, PlanNew } from './screens/Plan'
 // DEV-only design mock of the planned phone check at booking; dropped from the live build.
 const Verify = import.meta.env.DEV ? lazy(() => import('./screens/Verify')) : null
 
+/* Planning needs a name on the night, nothing more. The taste quiz stays optional. */
 function NeedsProfile({ children }: { children: ReactNode }) {
   const { profile } = useApp()
-  const loc = useLocation()
-  if (!profile) return <Navigate to={`/join?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
-  return <>{children}</>
+  if (profile) return <>{children}</>
+  return (
+    <Screen>
+      <TopBar />
+      <div className="stack"><h1>Plan a night for your crew.</h1><p className="lead">Pick a few breweries, send one link to the group, and everyone votes.</p></div>
+      <QuickEntryForm cta="Start planning" onSaved={() => {}} />
+    </Screen>
+  )
 }
 
 /* A fresh screen per night id, so one night's data never flashes on another's link. */

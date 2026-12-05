@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Avatar, CountUp, InkStamp, Label, Meta } from '../components/craft'
 import { Screen, Sheet, TopBar } from '../components/Shell'
+import { QuickEntrySheet } from '../components/QuickEntry'
 import { useApp } from '../lib/app'
 import { useLive } from '../lib/live'
 import { allowed, breweryFit, recommend, rupees, tasteMatch } from '../lib/reco'
@@ -37,11 +38,11 @@ function NightSkeleton() {
 export default function Night() {
   const { id = '' } = useParams()
   const { uid, profile, brewery, menu, item, toast } = useApp()
-  const nav = useNavigate()
   const story = storyOf(id)
   const [preview, setPreview] = useState<{ title: string; host_name: string; members: number; status: string; night_date: string; slot: string } | null | undefined>(() => (import.meta.env.DEV && story ? storyPreview(story) : undefined))
   const [joining, setJoining] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [needName, setNeedName] = useState<(() => unknown) | null>(null)
 
   const { data, reload, error: loadError } = useLive<Data>(async () => {
     if (import.meta.env.DEV && story) return storyData(story, uid, menu)
@@ -81,8 +82,11 @@ export default function Night() {
     if (data && !data.night && !story && UUID.test(id)) rpc<typeof preview[]>('night_preview', { p_night: id }).then((r) => setPreview((r as never[])[0] ?? null)).catch(() => setPreview(null))
   }, [data, id, story])
 
-  async function join() {
-    if (!profile) { nav(`/join?next=${encodeURIComponent(`/n/${id}`)}`); return }
+  // First-timers give a name in a sheet, then join straight away: no quiz, no second Join button.
+  function join() {
+    if (profile) doJoin(); else setNeedName(() => doJoin)
+  }
+  async function doJoin() {
     setJoining(true); setErr(null)
     try { await rpc('join_night', { p_night: id }); reload() } catch (e) { setErr((e as Error).message) } finally { setJoining(false) }
   }
@@ -93,10 +97,10 @@ export default function Night() {
   if (!data.night) {
     if (preview === null || (!story && !UUID.test(id))) return <Screen><TopBar /><h1>This night doesn't exist.</h1><p className="lead">The link may be cut off. Ask for it again on WhatsApp.</p><Link className="btn btn-ghost" to="/plan">Start your own night</Link></Screen>
     if (preview === undefined) return <NightSkeleton />
-    if (preview.status === 'done') return <Screen tabs={false}><TopBar right="Opened from a link" /><h1>{preview.title}</h1><p className="lead">This night has ended. {preview.host_name}'s crew has closed the table.</p><Link className="btn btn-primary btn-block" to="/plan">Start your own night</Link></Screen>
+    if (preview.status === 'done') return <Screen tabs={false}><TopBar /><h1>{preview.title}</h1><p className="lead">This night has ended. {preview.host_name}'s crew has closed the table.</p><Link className="btn btn-primary btn-block" to="/plan">Start your own night</Link></Screen>
     return (
       <Screen tabs={false}>
-        <TopBar right="Opened from a link" />
+        <TopBar />
         <h1>{preview.title}</h1>
         <p className="lead subline">{preview.host_name} invited you.</p>
         <dl className="invite-data">
@@ -110,6 +114,7 @@ export default function Night() {
         {preview.status === 'live' && <p className="panel">The crew is at the table now. Join to order with them.</p>}
         {err && <p className="error" role="alert">{err}</p>}
         <button className="btn btn-primary btn-block" onClick={join} disabled={joining}>{joining ? 'Joining…' : profile ? `Join as ${profile.name}` : 'Join the vote'}</button>
+        <QuickEntrySheet action={needName} onClose={() => setNeedName(null)} title="Join the vote" cta="Join the vote" />
       </Screen>
     )
   }
@@ -136,9 +141,10 @@ export default function Night() {
 function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: string; reload: () => void }) {
   const [params] = useSearchParams()
   const rehearse = params.has('rehearse')
-  const { brewery, menu, toast } = useApp()
+  const { brewery, menu, toast, profile } = useApp()
   const n = d.night!
   const [busy, setBusy] = useState<string | null>(null)
+  const [confirmClose, setConfirmClose] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const counts = useMemo(() => Object.fromEntries(n.shortlist.map((b) => [b, d.votes.filter((v) => v.brewery_id === b).length])), [n, d.votes])
   const myVote = d.votes.find((v) => v.member_id === meId)?.brewery_id
@@ -187,8 +193,11 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
           </button>
         )
       })}
-      <p className="muted small" style={{ marginTop: 6 }}>{myVote ? 'Tap another to change your vote.' : 'Tap a brewery to vote.'}</p>
+      <p className="muted small" style={{ marginTop: 6 }}>{myVote ? `Vote counted. Tap another to change it. ${isHost ? 'Close the vote when the crew is in.' : 'The host closes the vote.'}` : 'Tap a brewery to vote.'}</p>
     </section>
+    {myVote && profile && !profile.taste_set && <Link to={`/join?next=${encodeURIComponent(`/n/${n.id}`)}`} className="panel card-link stack-xs">
+      <strong>Get picks that fit you</strong><span className="muted small">Optional: a few quick taste cards, and the table pass suggests what you'd like.</span>
+    </Link>}
 
     {err && <p className="error" role="alert">{err}</p>}
     <div className="stack">
@@ -198,7 +207,14 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
     {isHost && <section className="panel stack">
       <h3>You're the host</h3>
       <p className="muted">Close the vote when enough people are in. Ties go to the better taste match.</p>
-      <button className="btn btn-primary btn-block" disabled={!!busy || d.votes.length === 0} onClick={() => act('close', () => rpc('close_vote', { p_night: n.id }))}>{busy === 'close' ? 'Closing…' : 'Close the vote'}</button>
+      {!confirmClose
+        ? <button className="btn btn-primary btn-block" disabled={!!busy || d.votes.length === 0}
+            onClick={() => (d.votes.length < Math.max(n.party_size, d.members.length) ? setConfirmClose(true) : act('close', () => rpc('close_vote', { p_night: n.id })))}>{busy === 'close' ? 'Closing…' : 'Close the vote'}</button>
+        : <div className="stack danger-box" role="alertdialog" aria-label="Close the vote early?">
+            <p>Only {d.votes.length} of {Math.max(n.party_size, d.members.length)} voted. Once it's closed, nobody else can vote.</p>
+            <button className="btn btn-primary btn-block" disabled={!!busy} onClick={() => { setConfirmClose(false); act('close', () => rpc('close_vote', { p_night: n.id })) }}>Close anyway</button>
+            <button className="btn btn-ghost btn-block" onClick={() => setConfirmClose(false)} autoFocus>Wait for the crew</button>
+          </div>}
       {rehearse && <button className="linkbtn quiet" disabled={!!busy} onClick={() => act('demo', () => rpc('demo_fill', { p_night: n.id }))}>Rehearsal: add 4 practice votes</button>}
     </section>}
   </>

@@ -5,11 +5,23 @@ import { Screen, TopBar } from '../components/Shell'
 import { TasteBars } from '../components/craft'
 import { useApp } from '../lib/app'
 import { tasteSummary } from '../lib/reco'
+import { NEW_PROFILE } from '../lib/profile'
 import type { Diet, Profile } from '../lib/types'
 
 type Draft = Omit<Profile, 'id'>
-type Step = 'welcome' | 'age' | 'name' | 'drink' | 'quiz' | 'food' | 'card'
-const START: Draft = { name: '', adult: true, fruity: 3, sour: 2, bitter: 2, roasty: 2, diet: 'nonveg', spice: 1, allergies: [], no_alcohol: false }
+// The taste card is optional: people get here from "Get picks that fit you", the Me page or Discover.
+type Step = 'name' | 'drink' | 'quiz' | 'food' | 'card'
+const START: Draft = { ...NEW_PROFILE }
+
+/** The finish button says where it goes. */
+function nextLabel(next: string): string {
+  if (next.startsWith('/n/')) return 'Back to the vote'
+  if (next.startsWith('/events')) return 'Back to events'
+  if (next.startsWith('/plan')) return 'Plan the night'
+  if (next.startsWith('/me')) return 'Done'
+  if (next.startsWith('/b/')) return 'Back to the brewery'
+  return 'See breweries for me'
+}
 
 interface Q { key: string; title: string; hint: string; options: { label: string; sub: string; apply: (d: Draft) => Draft }[] }
 const QUIZ: Q[] = [
@@ -42,38 +54,31 @@ export default function Join() {
   const next = params.get('next') || '/discover'
   // DEV only: ?story=<step>[&q=n] opens a step directly for design review (nothing is saved).
   const story = import.meta.env.DEV ? (params.get('story') as Step | null) : null
-  const [step, setStep] = useState<Step>(story ?? (profile ? 'card' : 'welcome'))
+  const firstStep: Step = !profile ? 'name' : profile.taste_set ? 'card' : profile.adult ? 'drink' : 'food'
+  const [step, setStep] = useState<Step>(story ?? firstStep)
   const [d, setD] = useState<Draft>(profile ? { ...profile } : import.meta.env.DEV && story ? { ...START, name: 'Asha', fruity: 5, sour: 3, allergies: ['nuts'] } : START)
   const [q, setQ] = useState(() => (import.meta.env.DEV && story === 'quiz' ? Number(params.get('q') ?? 0) : 0))
-  const [dob, setDob] = useState('')
+  const [adultPick, setAdultPick] = useState<boolean | null>(profile ? profile.adult : null)
   const [err, setErr] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const fromLink = next.startsWith('/n/')
-  const [todayIso] = useState(() => new Date().toISOString().slice(0, 10))
-
-  function checkAge() {
-    if (!dob) { setErr('Enter your date of birth'); return }
-    const born = new Date(dob), now = new Date()
-    let age = now.getFullYear() - born.getFullYear()
-    if (now < new Date(now.getFullYear(), born.getMonth(), born.getDate())) age--
-    if (isNaN(age) || age < 10 || age > 110) { setErr('That date doesn’t look right'); return }
-    setErr(null)
-    setD({ ...d, adult: age >= 21 })
-    setStep('name')
-  }
 
   async function finish() {
     setSaving(true); setErr(null)
-    try { await saveProfile(d); setStep('card') } catch (e) { setErr((e as Error).message) } finally { setSaving(false) }
+    try { await saveProfile({ ...d, taste_set: true }); setStep('card') } catch (e) { setErr((e as Error).message) } finally { setSaving(false) }
+  }
+  function afterName() {
+    if (!d.name.trim() || adultPick === null) return
+    setD({ ...d, name: d.name.trim(), adult: adultPick })
+    setStep(adultPick ? 'drink' : 'food')
   }
 
-  const progress = { welcome: 0, age: 1, name: 2, drink: 3, quiz: 4 + q, food: 8, card: 9 }[step]
+  const progress = { name: 1, drink: 2, quiz: 3 + q, food: 7, card: 8 }[step]
 
   return (
     <Screen tabs={false}>
-      <TopBar right={fromLink ? 'Opened from a link' : undefined} />
+      <TopBar />
       <div className="progress" aria-hidden="true">
-        <motion.div animate={{ scaleX: progress / 9 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} />
+        <motion.div animate={{ scaleX: progress / 8 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} />
       </div>
 
       <AnimatePresence mode="wait">
@@ -81,36 +86,22 @@ export default function Join() {
           initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }}
           transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
 
-          {step === 'welcome' && <>
-            <h1>{fromLink ? 'Your crew is picking a brewery.' : 'Plan a brewery night with your crew.'}</h1>
-            <p className="lead">{fromLink
-              ? 'Answer a few quick taste questions so the picks fit you too. No app, no sign-up.'
-              : 'Pick a brewery with your crew from one WhatsApp link, pre-order the first round, and collect a stamp at every brewery in Bengaluru.'}</p>
-            <div className="panel">
-              <p><strong>About 30 seconds.</strong> A few taste cards and your food rules. No sign-up to vote.</p>
-            </div>
-            <button className="btn btn-primary btn-block" onClick={() => setStep('age')}>Start with my taste</button>
-          </>}
-
-          {step === 'age' && <>
-            <h1>First, your age.</h1>
-            <p className="lead">Karnataka's legal drinking age is 21. Under 21, you'll still see food, soft drinks and events.</p>
-            <div className="field">
-              <label htmlFor="dob">Date of birth</label>
-              <input id="dob" className="input" type="date" value={dob} max={todayIso} onChange={(e) => setDob(e.target.value)} />
-            </div>
-            {err && <p className="error" role="alert">{err}</p>}
-            <button className="btn btn-primary btn-block" onClick={checkAge}>Continue</button>
-          </>}
-
           {step === 'name' && <>
-            <h1>What should your crew call you?</h1>
-            <p className="lead">Just a first name. It shows on the vote and the table pass.</p>
+            <h1>Make your taste card.</h1>
+            <p className="lead">A few quick questions, and every brewery and menu shows what fits you.</p>
             <div className="field">
-              <label htmlFor="nm">First name</label>
-              <input id="nm" className="input" autoComplete="given-name" maxLength={40} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && d.name.trim()) setStep(d.adult ? 'drink' : 'food') }} />
+              <label htmlFor="nm">Your first name</label>
+              <input id="nm" className="input" autoComplete="given-name" maxLength={40} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') afterName() }} />
             </div>
-            <button className="btn btn-primary btn-block" disabled={!d.name.trim()} onClick={() => { setD({ ...d, name: d.name.trim() }); setStep(d.adult ? 'drink' : 'food') }}>Continue</button>
+            <div className="field">
+              <span className="flabel" id="age-l">Are you 21 or over?</span>
+              <div className="seg" role="group" aria-labelledby="age-l">
+                <button type="button" aria-pressed={adultPick === true} onClick={() => setAdultPick(true)}>Yes</button>
+                <button type="button" aria-pressed={adultPick === false} onClick={() => setAdultPick(false)}>No</button>
+              </div>
+              <p className="muted small">The legal drinking age here is 21. Under 21, you still get food, soft drinks and events.</p>
+            </div>
+            <button className="btn btn-primary btn-block" disabled={!d.name.trim() || adultPick === null} onClick={afterName}>Continue</button>
           </>}
 
           {step === 'drink' && <>
@@ -185,7 +176,7 @@ export default function Join() {
               {d.adult && !d.no_alcohol && <TasteBars t={d} />}
               <p className="muted small">{d.diet === 'veg' ? 'Vegetarian' : d.diet === 'egg' ? 'Egg + veg' : 'Eats everything'} · spice {['mild', 'medium', 'hot', 'Andhra-hot'][d.spice]}{d.allergies.length ? ` · no ${d.allergies.join(', ')}` : ''}</p>
             </div>
-            <button className="btn btn-primary btn-block" onClick={() => nav(next, { replace: true })}>{fromLink ? 'Go to the vote' : 'Find a brewery'}</button>
+            <button className="btn btn-primary btn-block" onClick={() => nav(next, { replace: true })}>{nextLabel(next)}</button>
             {profile && d.adult && <button className="linkbtn" onClick={() => { setD({ ...d, no_alcohol: false }); setStep('quiz'); setQ(0) }}>Retake the quiz</button>}
           </>}
         </motion.div>

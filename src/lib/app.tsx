@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ensureSession, supabase } from './supabase'
+import { ensureSession, rpc, supabase } from './supabase'
 import { clearLiveCache } from './live'
 import type { Brewery, EventRow, MenuItem, Profile } from './types'
 
@@ -64,10 +64,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [uid])
 
   const resetProfile = useCallback(async () => {
-    if (uid) await supabase.from('profiles').delete().eq('id', uid)
+    // Removes the auth user on the server; everything else (nights hosted, votes, tickets, stamps) cascades.
+    await rpc('delete_me', {})
     clearLiveCache()
     await supabase.auth.signOut()
     localStorage.clear()
+    sessionStorage.setItem('pp-deleted', '1')
     window.location.hash = '#/'
     window.location.reload()
   }, [uid])
@@ -76,6 +78,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setToast(msg)
     window.setTimeout(() => setToast((m) => (m === msg ? null : m)), 2200)
   }, [])
+  useEffect(() => {
+    if (ready && sessionStorage.getItem('pp-deleted')) { sessionStorage.removeItem('pp-deleted'); toast('Your data was deleted') }
+  }, [ready, toast])
   useEffect(() => {
     const clear = () => setToast(null)
     window.addEventListener('hashchange', clear)

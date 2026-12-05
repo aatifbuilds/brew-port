@@ -54,4 +54,4 @@ export function storyData(state: string, uid: string | null, menu: MenuItem[]): 
 }
 
 // A sample taste card for screens that change when you have one (Discover, Brewery). DEV only.
-export const STORY_PROFILE: Profile = { id: 'story', name: 'Asha', adult: true, fruity: 5, sour: 3, bitter: 2, roasty: 1, diet: 'nonveg', spice: 1, allergies: [], no_alcohol: false }
+export const STORY_PROFILE: Profile = { id: 'story', name: 'Asha', adult: true, fruity: 5, sour: 3, bitter: 2, roasty: 1, diet: 'nonveg', spice: 1, allergies: [], no_alcohol: false, taste_set: true }
