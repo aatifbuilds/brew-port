@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Label } from '../components/craft'
+import { Label, Meta } from '../components/craft'
 import { Screen, TopBar } from '../components/Shell'
 import { useApp } from '../lib/app'
 import { breweryFit } from '../lib/reco'
@@ -44,15 +44,19 @@ export default function Discover() {
         {list.length === 0 && <p className="empty">No brewery fits all of those. Try fewer filters.</p>}
         {list.map(({ b, fit }, i) => (
           <Link key={b.id} to={`/b/${b.id}`} className="card-link" aria-label={`${b.name}, ${b.area}${b.tonight ? `, tonight: ${b.tonight}` : ''}`}>
-            <article className="panel bcard">
-              <Label b={b} />
-              <div className="stack" style={{ gap: 5 }}>
-                <div className="between"><h2 className="h-card">{b.name}</h2>{i === 0 && profile && <span className="tag amber">Best match</span>}</div>
-                <p className="muted" style={{ fontSize: '0.92rem' }}>{b.area} · <span style={{ whiteSpace: 'nowrap' }}>{'₹'.repeat(b.price_band)}</span></p>
-                <p className="muted" style={{ fontSize: '0.88rem' }}>{b.hours}</p>
-                {profile && <p style={{ fontSize: '0.92rem', fontWeight: 600, color: fit >= 85 ? 'var(--amber-hi)' : 'var(--text)' }}>{fit >= 85 ? 'Matches your taste' : fit >= 70 ? 'Some beers you’d like' : 'Something different'}</p>}
-                {b.tonight && <p style={{ fontSize: '0.9rem' }} className="muted">Tonight: {b.tonight}</p>}
+            <article className="panel card stack" style={{ gap: 12 }}>
+              <div className="card-head">
+                <Label b={b} size={56} />
+                <div className="stack" style={{ gap: 2, minWidth: 0 }}>
+                  <h2 className="h-card">{b.name}</h2>
+                  <Meta parts={[b.area, '₹'.repeat(b.price_band), b.hours]} />
+                </div>
               </div>
+              {(profile || b.tonight) && <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                {i === 0 && profile && <span className="tag amber">Best match</span>}
+                {profile && <span style={{ fontSize: '0.875rem', fontWeight: 600, color: fit >= 85 ? 'var(--cobalt-text)' : 'var(--text)' }}>{fit >= 85 ? 'Matches your taste' : fit >= 70 ? 'Some beers you’d like' : 'Something different'}</span>}
+              </div>}
+              {b.tonight && <p className="meta-line">Tonight: {b.tonight}</p>}
             </article>
           </Link>
         ))}

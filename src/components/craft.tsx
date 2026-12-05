@@ -129,3 +129,14 @@ export function Avatar({ name, voted, demo }: { name: string; voted?: boolean; d
 }
 
 export function Spinner() { return <div className="spinner" role="status" aria-label="Loading" /> }
+
+/* Text that never splits a hyphenated word ("Board-game" stays on one line). */
+export function NoSplit({ text }: { text: string }) {
+  return <>{text.split(/(\S*-\S*)/).map((w, i) => (w.includes('-') ? <span key={i} className="nowrap">{w}</span> : w))}</>
+}
+
+/* A meta line ("Sports · Hopshed · Sat, 5 Dec, 8:00 pm"): each part stays whole and only wraps at the dots. */
+export function Meta({ parts, className = 'meta-line' }: { parts: (string | false | null | undefined)[]; className?: string }) {
+  const list = parts.filter(Boolean) as string[]
+  return <p className={className}><span className="mw">{list.map((p, i) => <span key={i} className="mi"><span className="nowrap">{p}</span> </span>)}</span></p>
+}

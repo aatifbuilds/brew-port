@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Label, Spinner } from '../components/craft'
+import { Label, Meta, NoSplit, Spinner } from '../components/craft'
 import { Screen, TopBar } from '../components/Shell'
 import { useApp } from '../lib/app'
 import { useLive } from '../lib/live'
@@ -45,7 +45,7 @@ export function Events() {
         <h2>My tickets</h2>
         {data.rsvps.map((r) => { const e = data.events.find((x) => x.id === r.event_id); const b = e && brewery(e.brewery_id); return e && b && (
           <div key={r.event_id} className="between" style={{ borderTop: '1px dashed rgba(28,21,15,0.2)', paddingTop: 10 }}>
-            <div><strong>{e.title}</strong><p className="muted" style={{ fontSize: '0.9rem' }}>{b.name} · {when(e.starts_at)}</p></div>
+            <div className="grow"><strong><NoSplit text={e.title} /></strong><Meta parts={[b.name, when(e.starts_at)]} /></div>
             <span className="code" aria-label={`Ticket code ${r.code}`}>{r.code}</span>
           </div>) })}
         <p className="muted" style={{ fontSize: '0.88rem' }}>Show the code at the door.</p>
@@ -60,16 +60,16 @@ export function Events() {
           const t = ticket(e.id)
           const full = e.seats_left <= 0 && !t
           return (
-            <article key={e.id} className="panel stack" style={{ gap: 10 }}>
-              <div className="row" style={{ gap: 14 }}>
+            <article key={e.id} className="panel card stack" style={{ gap: 10 }}>
+              <div className="card-head">
                 <Label b={b} size={56} />
-                <div className="grow">
-                  <h2 className="h-card">{e.title}</h2>
-                  <p className="muted" style={{ fontSize: '0.9rem' }}><span style={{ textTransform: 'capitalize' }}>{e.kind}</span> · {b.name} · {when(e.starts_at)}</p>
+                <div className="stack" style={{ gap: 2, minWidth: 0 }}>
+                  <h2 className="h-card"><NoSplit text={e.title} /></h2>
+                  <Meta parts={[e.kind.charAt(0).toUpperCase() + e.kind.slice(1), b.name, when(e.starts_at)]} />
                 </div>
               </div>
               <div className="between">
-                <span className="muted" style={{ fontSize: '0.92rem' }}>{e.price ? `${rupees(e.price)}, pay at the venue` : 'Free'} · {full ? 'Full' : `${e.seats_left} spot${e.seats_left === 1 ? '' : 's'} left`}</span>
+                <Meta parts={[e.price ? `${rupees(e.price)}, pay at the venue` : 'Free', full ? 'Full' : `${e.seats_left} spot${e.seats_left === 1 ? '' : 's'} left`]} />
                 {!profile ? <Link className="btn btn-small btn-ghost" to="/join?next=/events">RSVP</Link>
                   : <button className={`btn btn-small ${t ? 'btn-ghost' : 'btn-primary'}`} disabled={busy === e.id || full || !!t} onClick={() => rsvp(e.id, true)} aria-pressed={!!t}>{busy === e.id ? '…' : t ? '✓ Going' : full ? 'Full' : 'RSVP'}</button>}
               </div>
@@ -117,7 +117,7 @@ export function Home() {
     <Screen tabs={!!profile}>
       <TopBar right={profile ? <Link to="/me" className="linkbtn">You</Link> : undefined} />
       <div className="stack-l" style={{ marginTop: 18 }}>
-        <h1 style={{ fontSize: 'clamp(3rem, 15vw, 4.6rem)' }}>Plan the night, not the table.</h1>
+        <h1>Plan the night, not the table.</h1>
         <p className="lead">Pick a Bengaluru brewery with your crew from one WhatsApp link. The first round is waiting when you sit down, and every visit stamps your passport.</p>
       </div>
       <div className="paper stack" style={{ gap: 14 }}>

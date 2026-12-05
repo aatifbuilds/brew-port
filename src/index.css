@@ -238,7 +238,7 @@ select.input { -webkit-appearance: none; appearance: none; height: 52px; padding
 .card-link.row { display: flex; }
 .bcard { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; padding: 14px; }
 .label-art { border-radius: 14px; overflow: hidden; transition: transform 300ms var(--out); }
-.h-card { font-family: var(--display); font-weight: 700; font-size: 1.0625rem; line-height: 22px; margin: 0; }
+.h-card { font-family: var(--display); font-weight: 700; font-size: 0.9375rem; line-height: 20px; letter-spacing: -0.01em; margin: 0; }
 .tag { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--surface-2); color: var(--text); }
 .tag.amber { background: var(--cobalt-tint); color: var(--cobalt-text); }
 
@@ -368,3 +368,12 @@ select.input { -webkit-appearance: none; appearance: none; height: 52px; padding
 /* Long unbroken names wrap instead of pushing the page sideways. */
 h1, h2, h3 { overflow-wrap: break-word; }
 .nm { overflow-wrap: anywhere; }
+.nowrap { white-space: nowrap; }
+.meta-line { font-size: 0.8125rem; line-height: 18px; color: var(--muted); overflow: hidden; }
+/* Separator dots: every part starts with one, and the dot of the first part on each line falls in a clipped margin. */
+.meta-line .mw { display: block; margin-left: -1.1em; }
+.meta-line .mi { display: inline-block; }
+.meta-line .mi::before { content: '·'; display: inline-block; width: 1.1em; text-align: center; }
+/* Card header: small label + name. The name column is wide enough for every brewery name on one line at 330px. */
+.card-head { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; }
+.card { padding: 16px; }
