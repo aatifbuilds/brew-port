@@ -10,12 +10,13 @@ import { allowed, breweryFit, recommend, rupees, tasteMatch } from '../lib/reco'
 import { SwipeDeck, type DeckCard } from '../components/SwipeDeck'
 import { PassQR } from '../components/PassQR'
 import { rpc, supabase } from '../lib/supabase'
-import type { Booking, Member, MenuItem, Night as NightT, OrderLine, Profile, Stamp, TableCall, Vote } from '../lib/types'
+import type { Booking, LineShare, Member, MenuItem, Night as NightT, OrderLine, Profile, Stamp, TableCall, Vote } from '../lib/types'
+import { splitBill, splitEqually } from '../lib/bill'
 import { ItemRow } from './Brewery'
 import { fmtDate } from '../lib/format'
 import { storyData, storyPreview } from '../lib/stories'
 
-interface Data { night: NightT | null; members: Member[]; votes: Vote[]; booking: Booking | null; lines: OrderLine[]; crew: Profile[]; stamps: Stamp[]; calls: TableCall[] }
+interface Data { night: NightT | null; members: Member[]; votes: Vote[]; booking: Booking | null; lines: OrderLine[]; crew: Profile[]; stamps: Stamp[]; calls: TableCall[]; shares: LineShare[] }
 
 const shareUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/n/${id}`
 const STATUS_WORD: Record<OrderLine['status'], string> = { pre: 'Pre-order', sent: 'Sent to bar', preparing: 'Preparing', served: 'Served' }
@@ -47,10 +48,10 @@ export default function Night() {
   const { data, reload, error: loadError } = useLive<Data>(async () => {
     if (import.meta.env.DEV && story) return storyData(story, uid, menu)
     // A cut-off or mistyped WhatsApp link is "not found", not a database error.
-    if (!UUID.test(id)) return { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [], calls: [] }
+    if (!UUID.test(id)) return { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [], calls: [], shares: [] }
     const n = await supabase.from('nights').select('*').eq('id', id).maybeSingle()
     if (n.error) throw n.error
-    if (!n.data) return { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [], calls: [] }
+    if (!n.data) return { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [], calls: [], shares: [] }
     const [m, v, b] = await Promise.all([
       supabase.from('night_members').select('*').eq('night_id', id).order('joined_at'),
       supabase.from('votes').select('*').eq('night_id', id),
@@ -66,7 +67,9 @@ export default function Night() {
       supabase.from('stamps').select('*').eq('night_id', id),
       b.data ? supabase.from('table_calls').select('*').eq('booking_id', b.data.id).is('done_at', null) : Promise.resolve({ data: [] }),
     ])
-    return { night: n.data as NightT, members, votes: (v.data ?? []) as Vote[], booking: (b.data as Booking) ?? null, lines: (l.data ?? []) as OrderLine[], crew: (p.data ?? []) as Profile[], stamps: (s.data ?? []) as Stamp[], calls: (c.data ?? []) as TableCall[] }
+    const lineIds = ((l.data ?? []) as OrderLine[]).map((x) => x.id)
+    const sh = lineIds.length ? await supabase.from('line_shares').select('*').in('line_id', lineIds) : { data: [] }
+    return { night: n.data as NightT, members, votes: (v.data ?? []) as Vote[], booking: (b.data as Booking) ?? null, lines: (l.data ?? []) as OrderLine[], crew: (p.data ?? []) as Profile[], stamps: (s.data ?? []) as Stamp[], calls: (c.data ?? []) as TableCall[], shares: (sh.data ?? []) as LineShare[] }
   }, [
     { table: 'nights', filter: `id=eq.${id}` },
     { table: 'night_members', filter: `night_id=eq.${id}` },
@@ -75,6 +78,7 @@ export default function Night() {
     { table: 'order_lines' },
     { table: 'stamps' },
     { table: 'table_calls' },
+    { table: 'line_shares' },
   ], [id], import.meta.env.DEV && story ? undefined : `night:${id}:${uid}`)
 
   // Not a member yet: show who invited you, then join.
@@ -342,11 +346,17 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
 
   const summary = Object.entries(d.lines.reduce<Record<string, number>>((acc, l) => { const nm = item(l.item_id)?.name ?? 'Item'; acc[nm] = (acc[nm] ?? 0) + l.qty; return acc }, {}))
     .map(([nm, q]) => (q > 1 ? `${q} × ${nm}` : nm))
-  const byPerson = d.members.map((m) => {
-    const lines = d.lines.filter((l) => l.member_id === m.id)
-    return { m, lines, total: lines.reduce((s, l) => s + (item(l.item_id)?.price ?? 0) * l.qty, 0) }
-  }).filter((x) => x.lines.length)
-  const total = byPerson.reduce((s, x) => s + x.total, 0)
+  const bill = splitBill(d.lines, d.members, d.shares, (id) => item(id)?.price ?? 0)
+  const [splitMode, setSplitMode] = useState<'items' | 'equal'>(() => (localStorage.getItem('pp-split') === 'equal' ? 'equal' : 'items'))
+  const pickSplit = (m: 'items' | 'equal') => { setSplitMode(m); localStorage.setItem('pp-split', m) }
+  const billRows = splitMode === 'equal' ? splitEqually(bill.total, d.members).map((x) => ({ ...x, items: [] as typeof bill.people[number]['items'] })) : bill.people
+  const [openMine, setOpenMine] = useState(false)
+  const sharersOf = (lineIds: string[]) => [...new Set(d.shares.filter((s) => lineIds.includes(s.line_id)).map((s) => s.member_id))]
+  async function toggleShare(lines: OrderLine[], on: boolean) {
+    setBusy(true)
+    try { for (const l of lines) await rpc('share_line', { p_line: l.id, p_on: on }); reload() }
+    catch (e) { toast((e as Error).message) } finally { setBusy(false) }
+  }
   // One row per person, item and status: "2 × Paneer tikka · You · Pre-order".
   const groups = Object.values(d.lines.reduce<Record<string, { key: string; item_id: string; member_id: string | null; member_name: string; status: OrderLine['status']; qty: number; lines: OrderLine[] }>>((acc, l) => {
     const key = `${l.member_id}|${l.item_id}|${l.status}`
@@ -416,9 +426,10 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
           return (
             <motion.div key={g.key} className="item" layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, height: 'auto' }} exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] } }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }} style={{ overflow: 'hidden' }}>
               <span className="nm">{g.qty > 1 ? `${g.qty} × ` : ''}{it?.name}</span>
-              <span className="sub">{mine ? 'You' : g.member_name}</span>
+              <span className="sub">{mine ? 'You' : g.member_name}{(() => { const ids = sharersOf(g.lines.map((l) => l.id)); return ids.length ? ` · shared with ${ids.map((id) => (id === me?.id ? 'you' : d.members.find((x) => x.id === id)?.name ?? 'a friend')).join(', ')}` : '' })()}</span>
               <span className="side">
                 {g.status !== 'pre' && <span className={`status s-${g.status}`}>{STATUS_WORD[g.status]}</span>}
+                {!mine && me && (() => { const had = g.lines.every((l) => d.shares.some((s) => s.line_id === l.id && s.member_id === me.id)); return <button className={`chip share-chip`} aria-pressed={had} disabled={busy} onClick={() => toggleShare(g.lines, !had)}>{had ? 'You had some' : 'I had some'}</button> })()}
                 {(mine || isHost) && (g.status === 'pre' || g.status === 'sent') && <button className="linkbtn small" disabled={busy} onClick={() => remove(newest)}>{g.qty > 1 ? 'Remove one' : 'Remove'}</button>}
               </span>
             </motion.div>
@@ -427,10 +438,24 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
       </AnimatePresence>
     </section>}
 
-    {(live || closed) && byPerson.length > 0 && <section className="panel stack" aria-label="Bill" style={{ gap: 0 }}>
-      <div className="between" style={{ paddingBottom: 10 }}><h2 className="h-sec">The bill</h2><span className="bill-total"><CountUp value={total} format={rupees} /></span></div>
-      {byPerson.map(({ m, total: t }) => { const isMe = !!m.user_id && m.id === me?.id; return <div key={m.id} className={`bill-row${isMe ? ' me' : ''}`}><span>{isMe ? 'You' : m.name}</span><span className="price"><CountUp value={t} format={rupees} /></span></div> })}
-      <p className="muted small" style={{ paddingTop: 10 }}>An estimate from what each person ordered. The brewery's bill is final. Pay at the counter.</p>
+    {(live || closed) && d.lines.length > 0 && <section className="panel stack" aria-label="Bill" style={{ gap: 0 }}>
+      <div className="between" style={{ paddingBottom: 10 }}><h2 className="h-sec">The bill</h2><span className="bill-total"><CountUp value={bill.total} format={rupees} /></span></div>
+      <div className="seg" role="group" aria-label="How to split" style={{ marginBottom: 10 }}>
+        <button aria-pressed={splitMode === 'items'} onClick={() => pickSplit('items')}>By what you had</button>
+        <button aria-pressed={splitMode === 'equal'} onClick={() => pickSplit('equal')}>Split equally</button>
+      </div>
+      {bill.total === 0 && <p className="muted">Nothing served yet. The bill fills in as the kitchen serves.</p>}
+      {bill.total > 0 && billRows.map(({ member: m, total: t, items }) => {
+        const isMe = !!m.user_id && m.id === me?.id
+        return <div key={m.id}>
+          <button type="button" className={`bill-row${isMe ? ' me' : ''}`} disabled={!isMe || splitMode === 'equal'} aria-expanded={isMe && splitMode === 'items' ? openMine : undefined} onClick={() => setOpenMine(!openMine)}>
+            <span>{isMe ? 'You' : m.name}{isMe && splitMode === 'items' ? <span className="muted small"> · {openMine ? 'hide' : 'see'} items</span> : null}</span><span className="price"><CountUp value={t} format={rupees} /></span>
+          </button>
+          {isMe && openMine && splitMode === 'items' && <ul className="bill-items">{items.map((x) => <li key={x.line_id}><span>{x.qty > 1 ? `${x.qty} × ` : ''}{item(x.item_id)?.name}{x.sharedWith > 1 ? ` (split ${x.sharedWith} ways)` : ''}</span><span>{rupees(Math.round(x.share))}</span></li>)}</ul>}
+        </div>
+      })}
+      {bill.pending > 0 && <p className="muted small" style={{ paddingTop: 8 }}>{bill.pending} item{bill.pending === 1 ? '' : 's'} still on the way, not counted yet.</p>}
+      <p className="muted small" style={{ paddingTop: 10 }}>{splitMode === 'equal' ? 'Everyone pays the same. ' : 'Tap "I had some" on a shared dish to split it. '}An estimate from served items. The brewery's bill is final. Pay at the counter.</p>
     </section>}
 
     {closed && <Link to="/passport" className="btn btn-primary btn-block">See your passport</Link>}

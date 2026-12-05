@@ -1,13 +1,13 @@
 // DEV-only fake nights for design review: open #/n/story-<state> on the dev server.
 // Nothing here touches the database, and production builds never call it (guarded by import.meta.env.DEV).
-import type { Booking, Member, MenuItem, Night, OrderLine, Profile, Stamp, TableCall, Vote } from './types'
+import type { LineShare, Booking, Member, MenuItem, Night, OrderLine, Profile, Stamp, TableCall, Vote } from './types'
 
 export const STORY_STATES = ['invite', 'vote', 'vote-guest', 'closed', 'closed-guest', 'requested', 'confirmed', 'live', 'done', 'stamp'] as const
 export type StoryState = typeof STORY_STATES[number]
 
 export interface StoryData {
   night: Night | null; members: Member[]; votes: Vote[]; booking: Booking | null; lines: OrderLine[]
-  crew: Profile[]; stamps: Stamp[]; calls: TableCall[]
+  crew: Profile[]; stamps: Stamp[]; calls: TableCall[]; shares: LineShare[]
 }
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -19,7 +19,7 @@ export function storyPreview(state: string) {
 }
 
 export function storyData(state: string, uid: string | null, menu: MenuItem[]): StoryData {
-  const empty: StoryData = { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [], calls: [] }
+  const empty: StoryData = { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [], calls: [], shares: [] }
   if (state === 'invite') return empty
   const guest = state.endsWith('-guest')
   const host = guest ? 'someone-else' : (uid ?? 'me')
