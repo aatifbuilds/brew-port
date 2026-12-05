@@ -1,0 +1,80 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Label } from '../components/craft'
+import { Screen, TopBar } from '../components/Shell'
+import { useApp } from '../lib/app'
+import { allowed, recommend, rupees } from '../lib/reco'
+import type { MenuItem } from '../lib/types'
+
+export function ItemRow({ item, why, onAdd, addLabel }: { item: MenuItem; why?: string; onAdd?: () => void; addLabel?: string }) {
+  return (
+    <div className="item">
+      <span className="nm">{item.name}{item.signature && <span className="tag" style={{ marginLeft: 8 }}>Signature</span>}</span>
+      <span className="sub">
+        {item.kind === 'beer' ? `${item.style} · ${item.abv}% · ${item.note}` : item.kind === 'food' ? `${item.diet === 'veg' ? 'Veg' : item.diet === 'egg' ? 'Egg' : 'Non-veg'}${item.spice >= 2 ? ' · spicy' : ''} · ${item.note}` : item.note}
+      </span>
+      {why && <span className="why">{why}</span>}
+      <span className="side">
+        <span className="price">{rupees(item.price)}</span>
+        {onAdd && <button className="add" onClick={onAdd} aria-label={addLabel ?? `Add ${item.name}`}>+</button>}
+      </span>
+    </div>
+  )
+}
+
+export default function Brewery() {
+  const { id } = useParams()
+  const { brewery, menu, profile, events } = useApp()
+  const nav = useNavigate()
+  const b = brewery(id)
+  const [tab, setTab] = useState<'beer' | 'food' | 'soft'>('beer')
+  const items = useMemo(() => menu.filter((m) => m.brewery_id === id), [menu, id])
+  if (!b) return <Screen><TopBar /><p className="empty">That brewery isn't on Brew Port.</p><Link to="/discover" className="btn btn-ghost">Back to Discover</Link></Screen>
+
+  const beers = profile ? recommend(items, profile, { kind: 'beer' }) : []
+  const food = profile ? recommend(items, profile, { kind: 'food', tableBeers: beers.slice(0, 1).map((p) => p.item) }) : []
+  const shown = items.filter((i) => i.kind === tab && (!profile || allowed(i, profile) || i.kind !== 'beer'))
+  const ev = events.filter((e) => e.brewery_id === b.id)
+  const canDrink = !profile || (profile.adult && !profile.no_alcohol)
+
+  return (
+    <Screen>
+      <TopBar right={<button className="linkbtn" onClick={() => nav(-1)}>Back</button>} />
+      <header style={{ background: b.brand.bg, color: b.brand.ink, borderRadius: 'var(--radius-l)', padding: 20, display: 'grid', gridTemplateColumns: '1fr auto', gap: 16, alignItems: 'end', position: 'relative', overflow: 'hidden' }}>
+        <div className="stack" style={{ gap: 8 }}>
+          <p style={{ fontWeight: 700, fontSize: '0.85rem', letterSpacing: '0.1em', textTransform: 'uppercase', opacity: 0.85 }}>{b.area}</p>
+          <h1 style={{ fontSize: '2.7rem' }}>{b.name}</h1>
+          <p style={{ opacity: 0.9 }}>{b.tagline}</p>
+          <p style={{ opacity: 0.8, fontSize: '0.92rem' }}>{b.hours} · {'₹'.repeat(b.price_band)}</p>
+        </div>
+        <Label b={b} size={88} />
+      </header>
+      {b.tonight && <p className="panel" style={{ padding: '14px 18px' }}><span className="kicker">Tonight</span><br /><strong>{b.tonight}</strong></p>}
+      <Link className="btn btn-primary btn-block" to={`/plan/new?b=${b.id}`}>Plan a night here</Link>
+
+      {profile && <section className="paper stack">
+        <div className="between"><h2>For you</h2><span className="muted" style={{ fontSize: '0.9rem' }}>From your taste card</span></div>
+        {canDrink && beers.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} />)}
+        {food.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} />)}
+      </section>}
+
+      <section className="stack">
+        <h2>Full menu</h2>
+        <div className="seg" role="group" aria-label="Menu section">
+          {canDrink && <button aria-pressed={tab === 'beer'} onClick={() => setTab('beer')}>On tap</button>}
+          <button aria-pressed={tab === 'food'} onClick={() => setTab('food')}>Food</button>
+          <button aria-pressed={tab === 'soft'} onClick={() => setTab('soft')}>Zero-proof</button>
+        </div>
+        <div>{shown.map((i) => <ItemRow key={i.id} item={i} why={profile && i.kind === 'food' && !allowed(i, profile) ? 'Not for you: diet or allergy' : undefined} />)}</div>
+        <p className="muted" style={{ fontSize: '0.85rem' }}>Sample menu and prices for the demo.</p>
+      </section>
+
+      {ev.length > 0 && <section className="stack">
+        <h2>On here this week</h2>
+        {ev.map((e) => <div key={e.id} className="panel row" style={{ padding: '14px 18px' }}>
+          <div className="grow"><strong>{e.title}</strong><p className="muted" style={{ fontSize: '0.9rem' }}>{new Date(e.starts_at).toLocaleString('en-IN', { weekday: 'short', hour: 'numeric', minute: '2-digit' })} · {e.price ? rupees(e.price) : 'Free'}</p></div>
+        </div>)}
+      </section>}
+    </Screen>
+  )
+}

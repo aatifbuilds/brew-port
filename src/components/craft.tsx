@@ -1,0 +1,124 @@
+import { motion } from 'motion/react'
+import { SCALES, type Brand, type Brewery, type Scale } from '../lib/types'
+
+/* A generated craft-beer label for each brewery: its own colours, a printed pattern, its mark. */
+function Motif({ brand, w, h }: { brand: Brand; w: number; h: number }) {
+  const c = brand.accent
+  switch (brand.motif) {
+    case 'rays':
+      return <g opacity="0.55">{Array.from({ length: 18 }, (_, i) => {
+        const a = (i / 18) * Math.PI * 2
+        return <path key={i} d={`M${w / 2} ${h * 0.95} L${w / 2 + Math.cos(a) * w} ${h * 0.95 + Math.sin(a) * w} L${w / 2 + Math.cos(a + 0.12) * w} ${h * 0.95 + Math.sin(a + 0.12) * w} Z`} fill={c} />
+      })}</g>
+    case 'waves':
+      return <g fill="none" stroke={c} strokeWidth="3" opacity="0.6">{Array.from({ length: 7 }, (_, i) => (
+        <path key={i} d={`M-10 ${18 + i * 16} q 15 -10 30 0 t 30 0 t 30 0 t 30 0 t 30 0`} />
+      ))}</g>
+    case 'hops':
+      return <g fill={c} opacity="0.5">{Array.from({ length: 12 }, (_, i) => {
+        const x = (i % 4) * 34 + 10 + ((Math.floor(i / 4) % 2) * 17), y = Math.floor(i / 4) * 40 + 16
+        return <g key={i} transform={`translate(${x} ${y})`}><ellipse rx="7" ry="11" /><ellipse cy="-9" rx="5" ry="6" opacity="0.7" /></g>
+      })}</g>
+    case 'grid':
+      return <g stroke={c} strokeWidth="2" opacity="0.45">{Array.from({ length: 9 }, (_, i) => (
+        <g key={i}><line x1={i * 16} y1="0" x2={i * 16} y2={h} /><line x1="0" y1={i * 16} x2={w} y2={i * 16} /></g>
+      ))}</g>
+    case 'peaks':
+      return <g fill={c} opacity="0.55"><path d={`M0 ${h} L28 ${h * 0.45} L46 ${h * 0.7} L72 ${h * 0.3} L100 ${h * 0.68} L${w} ${h * 0.5} L${w} ${h} Z`} /><path d={`M0 ${h} L20 ${h * 0.75} L50 ${h * 0.9} L80 ${h * 0.72} L${w} ${h * 0.88} L${w} ${h} Z`} opacity="0.6" /></g>
+    case 'dots':
+    default:
+      return <g fill={c} opacity="0.5">{Array.from({ length: 30 }, (_, i) => (
+        <circle key={i} cx={(i % 6) * 22 + 8 + (Math.floor(i / 6) % 2) * 11} cy={Math.floor(i / 6) * 26 + 10} r={4 + (i % 3)} />
+      ))}</g>
+  }
+}
+
+export function Label({ b, size = 96, className = 'label-art' }: { b: Brewery; size?: number; className?: string }) {
+  const w = 120, h = 120
+  return (
+    <div className={className} style={{ width: size, height: size }} aria-hidden="true">
+      <svg viewBox={`0 0 ${w} ${h}`} width={size} height={size}>
+        <rect width={w} height={h} fill={b.brand.bg} />
+        <Motif brand={b.brand} w={w} h={h} />
+        <rect x="9" y="9" width={w - 18} height={h - 18} rx="10" fill="none" stroke={b.brand.ink} strokeWidth="2" opacity="0.8" />
+        <circle cx={w / 2} cy={h / 2} r="30" fill={b.brand.bg} stroke={b.brand.ink} strokeWidth="2.5" />
+        <text x={w / 2} y={h / 2 + (b.brand.mark.length > 2 ? 8 : 10)} textAnchor="middle" fontFamily="Big Shoulders Display, Impact, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 22 : 28} fill={b.brand.ink}>{b.brand.mark}</text>
+        <text x={w / 2} y={h - 16} textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontWeight="700" fontSize="8" letterSpacing="2" fill={b.brand.ink} opacity="0.9">EST · BLR</text>
+      </svg>
+    </div>
+  )
+}
+
+const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)
+
+/* An ink stamp: double ring, the brewery name around the edge, its mark and the date. */
+export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104 }: { b: Brewery; date: string; kind?: string; fresh?: boolean; size?: number }) {
+  const rot = (hash(b.id + date) % 14) - 7
+  const ink = kind === 'first' ? 'var(--burgundy)' : 'var(--amber)'
+  const id = `arc-${b.id}-${date}`
+  const d = new Date(date + 'T12:00:00')
+  const label = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }).toUpperCase()
+  const name = b.name.replace(' Brewery', '').replace(' Brewing', '').toUpperCase()
+  return (
+    <motion.div
+      initial={fresh ? { scale: 1.9, opacity: 0, rotate: rot - 14 } : false}
+      animate={{ scale: 1, opacity: 1, rotate: rot }}
+      transition={fresh ? { type: 'spring', stiffness: 520, damping: 22, mass: 0.9 } : { duration: 0 }}
+      style={{ width: size, height: size, color: ink }}
+      role="img"
+      aria-label={`${b.name} stamp, ${label}${kind === 'first' ? ', first visit' : ''}`}
+    >
+      <svg viewBox="0 0 120 120" width={size} height={size} style={{ filter: 'url(#ink-rough)' }}>
+        <defs><path id={id} d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0" /></defs>
+        <circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" strokeWidth="3.5" />
+        <circle cx="60" cy="60" r="31" fill="none" stroke="currentColor" strokeWidth="2" />
+        <text fontFamily="Hanken Grotesk, sans-serif" fontWeight="800" fontSize="10.5" letterSpacing="2.2" fill="currentColor">
+          <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{`${name} · ${b.area.toUpperCase()}`}</textPath>
+        </text>
+        <text x="60" y="63" textAnchor="middle" fontFamily="Big Shoulders Display, Impact, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 19 : 25} fill="currentColor">{b.brand.mark}</text>
+        <text x="60" y="78" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontWeight="800" fontSize="8.5" letterSpacing="1" fill="currentColor">{kind === 'first' ? 'FIRST · ' : ''}{label}</text>
+      </svg>
+    </motion.div>
+  )
+}
+
+/* Shared SVG filter that roughens stamp edges like real ink on paper. Render once. */
+export function InkDefs() {
+  return (
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+      <filter id="ink-rough">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d" />
+        <feComponentTransfer in="n" result="speck"><feFuncA type="discrete" tableValues="1 1 1 0.35 1 1" /></feComponentTransfer>
+        <feComposite in="d" in2="speck" operator="in" />
+      </filter>
+    </svg>
+  )
+}
+
+const LEVEL: Record<number, string> = { 0: 'Skip', 1: 'Low', 2: 'Okay', 3: 'Like', 4: 'Love', 5: 'Love' }
+export function TasteBars({ t, animate = true }: { t: Record<Scale, number>; animate?: boolean }) {
+  return (
+    <div className="bars">
+      {SCALES.map((k) => (
+        <div className="bar" key={k}>
+          <div className="between"><span style={{ textTransform: 'capitalize' }}>{k}</span><span className="muted">{LEVEL[Math.round(t[k])]}</span></div>
+          <div className="track">
+            <motion.div className="fill" initial={animate ? { scaleX: 0 } : false} animate={{ scaleX: Math.max(0.06, t[k] / 5) }} transition={{ duration: 0.7, ease: [0.23, 1, 0.32, 1] }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function Avatar({ name, voted, demo }: { name: string; voted?: boolean; demo?: boolean }) {
+  return (
+    <span className={`avatar${demo ? ' demo' : ''}`} title={name}>
+      {name.trim().charAt(0).toUpperCase()}
+      {voted && <span className="tick" aria-label="voted" />}
+    </span>
+  )
+}
+
+export function Spinner() { return <div className="spinner" role="status" aria-label="Loading" /> }

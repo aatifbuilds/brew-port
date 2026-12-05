@@ -1,0 +1,95 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ensureSession, supabase } from './supabase'
+import type { Brewery, EventRow, MenuItem, Profile } from './types'
+
+interface AppState {
+  ready: boolean
+  error: string | null
+  uid: string | null
+  profile: Profile | null
+  breweries: Brewery[]
+  menu: MenuItem[]
+  events: EventRow[]
+  brewery: (id: string | null | undefined) => Brewery | undefined
+  item: (id: string) => MenuItem | undefined
+  saveProfile: (p: Omit<Profile, 'id'>) => Promise<void>
+  resetProfile: () => Promise<void>
+  toast: (msg: string) => void
+  toastMsg: string | null
+}
+
+const Ctx = createContext<AppState | null>(null)
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [uid, setUid] = useState<string | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [breweries, setBreweries] = useState<Brewery[]>([])
+  const [menu, setMenu] = useState<MenuItem[]>([])
+  const [events, setEvents] = useState<EventRow[]>([])
+  const [ready, setReady] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [toastMsg, setToast] = useState<string | null>(null)
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const id = await ensureSession()
+        setUid(id)
+        const [b, m, e, p] = await Promise.all([
+          supabase.from('breweries').select('*').order('sort'),
+          supabase.from('menu_items').select('*').order('sort'),
+          supabase.from('events').select('*').order('starts_at'),
+          supabase.from('profiles').select('*').eq('id', id).maybeSingle(),
+        ])
+        const err = b.error || m.error || e.error || p.error
+        if (err) throw err
+        setBreweries(b.data as Brewery[]); setMenu(m.data as MenuItem[]); setEvents(e.data as EventRow[])
+        setProfile((p.data as Profile) ?? null)
+      } catch (e) {
+        setError((e as Error).message)
+      } finally {
+        setReady(true)
+      }
+    })()
+  }, [])
+
+  const saveProfile = useCallback(async (p: Omit<Profile, 'id'>) => {
+    if (!uid) throw new Error('No session')
+    const row = { ...p, id: uid }
+    const { data, error } = await supabase.from('profiles').upsert(row).select().single()
+    if (error) throw new Error(error.message)
+    setProfile(data as Profile)
+  }, [uid])
+
+  const resetProfile = useCallback(async () => {
+    if (uid) await supabase.from('profiles').delete().eq('id', uid)
+    await supabase.auth.signOut()
+    localStorage.clear()
+    window.location.hash = '#/'
+    window.location.reload()
+  }, [uid])
+
+  const toast = useCallback((msg: string) => {
+    setToast(msg)
+    window.setTimeout(() => setToast((m) => (m === msg ? null : m)), 2600)
+  }, [])
+
+  const value = useMemo<AppState>(() => {
+    const bMap = new Map(breweries.map((b) => [b.id, b]))
+    const iMap = new Map(menu.map((i) => [i.id, i]))
+    return {
+      ready, error, uid, profile, breweries, menu, events,
+      brewery: (id) => (id ? bMap.get(id) : undefined),
+      item: (id) => iMap.get(id),
+      saveProfile, resetProfile, toast, toastMsg,
+    }
+  }, [ready, error, uid, profile, breweries, menu, events, saveProfile, resetProfile, toast, toastMsg])
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+export function useApp(): AppState {
+  const v = useContext(Ctx)
+  if (!v) throw new Error('useApp outside AppProvider')
+  return v
+}
