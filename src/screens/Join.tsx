@@ -84,8 +84,7 @@ export default function Join() {
               ? 'Answer four quick taste questions so the picks fit you too. No app, no phone number.'
               : 'Pick a brewery with your crew from one WhatsApp link, pre-order the first round, and collect a stamp at every brewery in Bengaluru.'}</p>
             <div className="paper stack">
-              <p className="kicker">Takes about 30 seconds</p>
-              <p>Four taste cards, your food rules, done. We never ask for your phone number.</p>
+              <p><strong>About 30 seconds.</strong> Four taste cards and your food rules. We never ask for your phone number.</p>
             </div>
             <button className="btn btn-primary btn-block" onClick={() => setStep('age')}>Start with my taste</button>
           </>}
@@ -112,9 +111,8 @@ export default function Join() {
           </>}
 
           {step === 'quiz' && <>
-            <p className="kicker">Taste card {q + 1} of {QUIZ.length}</p>
             <h1>{QUIZ[q].title}</h1>
-            <p className="lead">{QUIZ[q].hint}</p>
+            <p className="lead">{QUIZ[q].hint} <span style={{ color: 'var(--faint)' }}>Card {q + 1} of {QUIZ.length}.</span></p>
             <div className="stack">
               {QUIZ[q].options.map((o) => (
                 <button key={o.label} className="paper card-link" style={{ textAlign: 'left', border: 0, cursor: 'pointer', padding: '18px 20px' }}
@@ -131,10 +129,9 @@ export default function Join() {
           </>}
 
           {step === 'food' && <>
-            <p className="kicker">Last card</p>
             <h1>Your food rules.</h1>
             <div className="field">
-              <span className="kicker" style={{ textTransform: 'none', letterSpacing: 0, fontSize: '0.92rem' }}>I eat</span>
+              <span className="flabel">I eat</span>
               <div className="seg" role="group" aria-label="Diet">
                 {([['veg', 'Veg'], ['egg', 'Egg + veg'], ['nonveg', 'Non-veg']] as [Diet, string][]).map(([v, l]) => (
                   <button key={v} aria-pressed={d.diet === v} onClick={() => setD({ ...d, diet: v })}>{l}</button>
@@ -142,7 +139,7 @@ export default function Join() {
               </div>
             </div>
             <div className="field">
-              <span className="kicker" style={{ textTransform: 'none', letterSpacing: 0, fontSize: '0.92rem' }}>Spice</span>
+              <span className="flabel">Spice</span>
               <div className="seg" role="group" aria-label="Spice level">
                 {['Mild', 'Medium', 'Hot', 'Andhra'].map((l, i) => (
                   <button key={l} aria-pressed={d.spice === i} onClick={() => setD({ ...d, spice: i })}>{l}</button>
@@ -150,7 +147,7 @@ export default function Join() {
               </div>
             </div>
             <div className="field">
-              <span className="kicker" style={{ textTransform: 'none', letterSpacing: 0, fontSize: '0.92rem' }}>Allergies (never shown to you)</span>
+              <span className="flabel">Allergies (never shown to you)</span>
               <div className="row" style={{ flexWrap: 'wrap' }}>
                 {['nuts', 'gluten', 'dairy'].map((a) => (
                   <button key={a} className="chip" aria-pressed={d.allergies.includes(a)} style={{ textTransform: 'capitalize' }}

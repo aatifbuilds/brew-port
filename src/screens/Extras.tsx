@@ -32,9 +32,8 @@ export function Events() {
               <div className="row" style={{ gap: 14 }}>
                 <Label b={b} size={56} />
                 <div className="grow">
-                  <p className="kicker" style={{ fontSize: '0.75rem' }}>{e.kind}</p>
-                  <h3>{e.title}</h3>
-                  <p className="muted" style={{ fontSize: '0.9rem' }}>{b.name} · {new Date(e.starts_at).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</p>
+"                  <h2 className="h-card">{e.title}</h2>
+                  <p className="muted" style={{ fontSize: '0.9rem', textTransform: 'none' }}><span style={{ textTransform: 'capitalize' }}>{e.kind}</span> · {b.name} · {new Date(e.starts_at).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</p>
                 </div>
               </div>
               <div className="between">
@@ -86,9 +85,8 @@ export function Home() {
     <Screen tabs={!!profile}>
       <TopBar right={profile ? <Link to="/me" className="linkbtn">You</Link> : undefined} />
       <div className="stack-l" style={{ marginTop: 18 }}>
-        <p className="kicker">Bengaluru · craft breweries</p>
         <h1 style={{ fontSize: 'clamp(3rem, 15vw, 4.6rem)' }}>Plan the night, not the table.</h1>
-        <p className="lead">One WhatsApp link. Your crew votes on the brewery, the first round is on the table when you sit down, and every visit stamps your passport.</p>
+        <p className="lead">For crews heading to Bengaluru's craft breweries. One WhatsApp link: your crew votes on the brewery, the first round is on the table when you sit down, and every visit stamps your passport.</p>
       </div>
       <div className="paper stack" style={{ gap: 14 }}>
         {[['1', 'Vote from a link', 'No app, no login, no phone number.'], ['2', 'One table pass', 'Everyone adds their own dish before you arrive.'], ['3', 'Order from your phone', 'Nobody flags a waiter or orders for six.'], ['4', 'Collect the stamp', 'Every brewery you visit, on one passport.']].map(([n, t, s]) => (

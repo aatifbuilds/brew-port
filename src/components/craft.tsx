@@ -36,14 +36,14 @@ function Motif({ brand, w, h }: { brand: Brand; w: number; h: number }) {
 export function Label({ b, size = 96, className = 'label-art' }: { b: Brewery; size?: number; className?: string }) {
   const w = 120, h = 120
   return (
-    <div className={className} style={{ width: size, height: size }} aria-hidden="true">
+    <div className={className} style={{ width: size, height: size }} role="img" aria-label={`${b.name} label`}>
       <svg viewBox={`0 0 ${w} ${h}`} width={size} height={size}>
         <rect width={w} height={h} fill={b.brand.bg} />
         <Motif brand={b.brand} w={w} h={h} />
         <rect x="9" y="9" width={w - 18} height={h - 18} rx="10" fill="none" stroke={b.brand.ink} strokeWidth="2" opacity="0.8" />
         <circle cx={w / 2} cy={h / 2} r="30" fill={b.brand.bg} stroke={b.brand.ink} strokeWidth="2.5" />
         <text x={w / 2} y={h / 2 + (b.brand.mark.length > 2 ? 8 : 10)} textAnchor="middle" fontFamily="Big Shoulders Display, Impact, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 22 : 28} fill={b.brand.ink}>{b.brand.mark}</text>
-        <text x={w / 2} y={h - 16} textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontWeight="700" fontSize="8" letterSpacing="2" fill={b.brand.ink} opacity="0.9">EST · BLR</text>
+        <text x={w / 2} y={h - 16} textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontWeight="800" fontSize="9" letterSpacing="2" fill={b.brand.ink}>BLR</text>
       </svg>
     </div>
   )
@@ -54,7 +54,7 @@ const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) |
 /* An ink stamp: double ring, the brewery name around the edge, its mark and the date. */
 export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104 }: { b: Brewery; date: string; kind?: string; fresh?: boolean; size?: number }) {
   const rot = (hash(b.id + date) % 14) - 7
-  const ink = kind === 'first' ? 'var(--burgundy)' : 'var(--amber)'
+  const ink = kind === 'first' ? 'var(--burgundy)' : 'var(--amber-ink)'
   const id = `arc-${b.id}-${date}`
   const d = new Date(date + 'T12:00:00')
   const label = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }).toUpperCase()
@@ -71,12 +71,13 @@ export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104 }:
       <svg viewBox="0 0 120 120" width={size} height={size} style={{ filter: 'url(#ink-rough)' }}>
         <defs><path id={id} d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0" /></defs>
         <circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" strokeWidth="3.5" />
-        <circle cx="60" cy="60" r="31" fill="none" stroke="currentColor" strokeWidth="2" />
+        <circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" strokeWidth="2" />
         <text fontFamily="Hanken Grotesk, sans-serif" fontWeight="800" fontSize="10.5" letterSpacing="2.2" fill="currentColor">
-          <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{`${name} · ${b.area.toUpperCase()}`}</textPath>
+          <textPath href={`#${id}`} startOffset="25%" textAnchor="middle">{`${name} · ${b.area.toUpperCase()}`}</textPath>
         </text>
         <text x="60" y="63" textAnchor="middle" fontFamily="Big Shoulders Display, Impact, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 19 : 25} fill="currentColor">{b.brand.mark}</text>
-        <text x="60" y="78" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontWeight="800" fontSize="8.5" letterSpacing="1" fill="currentColor">{kind === 'first' ? 'FIRST · ' : ''}{label}</text>
+        <text x="60" y="78" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontWeight="800" fontSize="7.5" letterSpacing="0.6" fill="currentColor">{label}</text>
+        {kind === 'first' && <text x="60" y="44" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontWeight="800" fontSize="7" letterSpacing="1.2" fill="currentColor">FIRST</text>}
       </svg>
     </motion.div>
   )

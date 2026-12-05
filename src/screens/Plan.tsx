@@ -88,7 +88,7 @@ export function PlanNew() {
         <input id="t" className="input" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} />
       </div>
       <div className="field">
-        <span className="kicker" style={{ textTransform: 'none', letterSpacing: 0, fontSize: '0.92rem' }}>When</span>
+        <span className="flabel">When</span>
         <div className="chiprow" role="group" aria-label="Date">
           {days.map((d, i) => <button key={i} className="chip" aria-pressed={date === iso(d)} onClick={() => setDate(iso(d))}>{i === 0 ? 'Tonight' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' })}</button>)}
         </div>
@@ -97,7 +97,7 @@ export function PlanNew() {
         </div>
       </div>
       <div className="field">
-        <span className="kicker" style={{ textTransform: 'none', letterSpacing: 0, fontSize: '0.92rem' }}>How many of you</span>
+        <span className="flabel">How many of you</span>
         <div className="row panel" style={{ padding: 8, justifyContent: 'space-between' }}>
           <button className="btn btn-ghost btn-small" onClick={() => setSize(Math.max(2, size - 1))} aria-label="Fewer people">−</button>
           <strong style={{ fontFamily: 'var(--display)', fontSize: '2rem', fontVariantNumeric: 'tabular-nums' }} aria-live="polite">{size}</strong>

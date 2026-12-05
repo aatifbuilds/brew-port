@@ -16,7 +16,7 @@ export function ItemRow({ item, why, onAdd, addLabel }: { item: MenuItem; why?: 
       {why && <span className="why">{why}</span>}
       <span className="side">
         <span className="price">{rupees(item.price)}</span>
-        {onAdd && <button className="add" onClick={onAdd} aria-label={addLabel ?? `Add ${item.name}`}>+</button>}
+        {onAdd && <button className="add" onClick={onAdd} aria-label={addLabel ?? `Add ${item.name}`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>}
       </span>
     </div>
   )
@@ -42,14 +42,13 @@ export default function Brewery() {
       <TopBar right={<button className="linkbtn" onClick={() => nav(-1)}>Back</button>} />
       <header style={{ background: b.brand.bg, color: b.brand.ink, borderRadius: 'var(--radius-l)', padding: 20, display: 'grid', gridTemplateColumns: '1fr auto', gap: 16, alignItems: 'end', position: 'relative', overflow: 'hidden' }}>
         <div className="stack" style={{ gap: 8 }}>
-          <p style={{ fontWeight: 700, fontSize: '0.85rem', letterSpacing: '0.1em', textTransform: 'uppercase', opacity: 0.85 }}>{b.area}</p>
           <h1 style={{ fontSize: '2.7rem' }}>{b.name}</h1>
           <p style={{ opacity: 0.9 }}>{b.tagline}</p>
-          <p style={{ opacity: 0.8, fontSize: '0.92rem' }}>{b.hours} · {'₹'.repeat(b.price_band)}</p>
+          <p style={{ opacity: 0.85, fontSize: '0.92rem', fontWeight: 600 }}>{b.area} · {b.hours} · {'₹'.repeat(b.price_band)}</p>
         </div>
         <Label b={b} size={88} />
       </header>
-      {b.tonight && <p className="panel" style={{ padding: '14px 18px' }}><span className="kicker">Tonight</span><br /><strong>{b.tonight}</strong></p>}
+      {b.tonight && <p className="panel" style={{ padding: '14px 18px' }}><strong>Tonight: {b.tonight}</strong></p>}
       <Link className="btn btn-primary btn-block" to={`/plan/new?b=${b.id}`}>Plan a night here</Link>
 
       {profile && <section className="paper stack">

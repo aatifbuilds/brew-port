@@ -46,7 +46,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setBreweries(b.data as Brewery[]); setMenu(m.data as MenuItem[]); setEvents(e.data as EventRow[])
         setProfile((p.data as Profile) ?? null)
       } catch (e) {
-        setError((e as Error).message)
+        const msg = (e as Error).message
+        setError(/rate limit|429|too many/i.test(msg) ? 'Lots of new guests on this network right now. Wait a minute and try again.' : msg)
       } finally {
         setReady(true)
       }

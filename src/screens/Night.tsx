@@ -69,9 +69,8 @@ export default function Night() {
     return (
       <Screen tabs={false}>
         <TopBar right="Opened from a link" />
-        <p className="kicker">{preview.host_name} invited you</p>
         <h1>{preview.title}</h1>
-        <p className="lead">{fmtDate(preview.night_date)} · {preview.slot} · {preview.members} in so far. Vote on the brewery: no app, no login, no phone number.</p>
+        <p className="lead">{preview.host_name} invited you. {fmtDate(preview.night_date)} · {preview.slot} · {preview.members} in so far. Vote on the brewery: no app, no login, no phone number.</p>
         {preview.status !== 'voting' && <p className="panel">Voting has closed, but you can still join the table pass.</p>}
         {err && <p className="error" role="alert">{err}</p>}
         <button className="btn btn-primary btn-block" onClick={join} disabled={joining}>{joining ? 'Joining…' : profile ? `Join as ${profile.name}` : 'Join the vote'}</button>
@@ -139,8 +138,8 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
           <button key={bid} className={`vote${bid === top && c > 0 ? ' lead' : ''}`} disabled={!!busy}
             onClick={() => act('vote', () => rpc('cast_vote', { p_night: n.id, p_brewery: bid }))} aria-pressed={myVote === bid}>
             <div className="between">
-              <span><span className="name">{b.name}</span> <span className="area">· {b.area}</span>{myVote === bid && <span className="mine">Your vote</span>}</span>
-              <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{c}</strong>
+              <span><span className="name">{b.name}</span> <span className="area">· {b.area}</span></span>
+              <span className="mine-row">{myVote === bid && <span className="mine">Your vote</span>}<strong style={{ fontVariantNumeric: 'tabular-nums' }}>{c}</strong></span>
             </div>
             <div className="track"><motion.div className="fill" initial={{ width: 0 }} animate={{ width: `${(c / max) * 100}%` }} transition={{ type: 'spring', stiffness: 200, damping: 26 }} /></div>
             <span className="why">{d.crew.length > 1 ? `Matches ${fit.fans} of ${fit.of} taste cards` : 'Fits your taste card'}{b.tonight ? ` · ${b.tonight.toLowerCase()}` : ''}</span>
@@ -183,20 +182,20 @@ function Closed({ d, isHost }: { d: Data; isHost: boolean }) {
     <motion.section className="panel row" style={{ gap: 16 }} initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
       <Label b={b} size={84} />
       <div className="grow stack" style={{ gap: 4 }}>
-        <p className="kicker">The crew picked</p>
         <h2>{b.name}</h2>
+        <p style={{ fontWeight: 600 }}>The crew's pick</p>
         <p className="muted" style={{ fontSize: '0.92rem' }}>{c} of {d.votes.length} votes · {b.area}</p>
       </div>
     </motion.section>
     {isHost ? <section className="paper stack-l">
       <h2>Book the table</h2>
       <p className="muted">{fmtDate(n.night_date)} at {n.slot}, for {Math.max(n.party_size, d.members.length)}. The brewery confirms it on their side.</p>
-      <div className="field"><span className="kicker">Seating</span>
+      <div className="field"><span className="flabel">Seating</span>
         <div className="seg" role="group" aria-label="Seating" style={{ background: 'var(--cream-2)', borderColor: 'transparent' }}>
           {[['indoor', 'Indoor'], ['outdoor', 'Outdoor'], ['screen', 'Near the screen']].map(([v, l]) => <button key={v} aria-pressed={seating === v} onClick={() => setSeating(v)} style={{ color: seating === v ? 'var(--cream)' : 'var(--ink-muted)', background: seating === v ? 'var(--ink)' : 'transparent' }}>{l}</button>)}
         </div>
       </div>
-      <div className="field"><span className="kicker">Occasion</span>
+      <div className="field"><span className="flabel">Occasion</span>
         <div className="seg" role="group" aria-label="Occasion" style={{ background: 'var(--cream-2)', borderColor: 'transparent' }}>
           {[['none', 'Just us'], ['birthday', 'Birthday'], ['team', 'Team outing']].map(([v, l]) => <button key={v} aria-pressed={occasion === v} onClick={() => setOccasion(v)} style={{ color: occasion === v ? 'var(--cream)' : 'var(--ink-muted)', background: occasion === v ? 'var(--ink)' : 'transparent' }}>{l}</button>)}
         </div>
@@ -290,7 +289,7 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast }: { d: Data; me?: M
     </div>}
 
     {d.lines.length > 0 && <section className="panel stack" aria-label="Orders">
-      <div className="between"><h2>{live || closed ? 'The table' : 'The pre-order'}</h2><span className="muted" style={{ fontSize: '0.9rem' }}>{d.lines.length} items</span></div>
+      <div className="between"><h2>{live || closed ? 'The table' : 'The pre-order'}</h2><span className="muted" style={{ fontSize: '0.9rem' }}>{d.lines.length} item{d.lines.length === 1 ? '' : 's'}</span></div>
       <AnimatePresence initial={false}>
         {d.lines.map((l) => {
           const it = item(l.item_id)
@@ -346,10 +345,9 @@ function StampWatcher({ stamps, uid }: { stamps: Stamp[]; uid: string | null }) 
       {fresh && b && (
         <motion.div className="scrim" style={{ display: 'grid', placeItems: 'center', zIndex: 110 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setFresh(null)}>
           <div className="paper stack" style={{ alignItems: 'center', textAlign: 'center', width: 'min(340px, 86vw)', padding: 28 }} onClick={(e) => e.stopPropagation()}>
-            <p className="kicker">Stamp collected</p>
             <InkStamp b={b} date={fresh.stamp_date} kind={fresh.kind} fresh size={170} />
-            <h2>{fresh.kind === 'first' ? `First visit to ${b.name}` : b.name}</h2>
-            <p className="muted">Your whole crew got one too.</p>
+            <h2>Stamp collected</h2>
+            <p className="muted">{fresh.kind === 'first' ? `Your first visit to ${b.name}.` : `${b.name}, again.`} Your whole crew got one too.</p>
             <Link className="btn btn-dark btn-block" to="/passport">Open my passport</Link>
             <button className="linkbtn" onClick={() => setFresh(null)}>Back to the table</button>
           </div>

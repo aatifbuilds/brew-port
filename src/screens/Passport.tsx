@@ -43,14 +43,14 @@ export default function Passport() {
 
       <section className="stack-l" aria-label="Stamps">
         <div className="between"><h2>Stamps</h2><span className="muted" style={{ fontSize: '0.95rem' }}>{new Set(stamps.map((s) => s.brewery_id)).size} of {breweries.length} Bengaluru breweries</span></div>
-        <div className="stamps">
+        <div className="paper passport-page"><div className="stamps">
           {stamps.map((s) => { const b = brewery(s.brewery_id); return b && <div className="stamp-slot" key={s.id}><InkStamp b={b} date={s.stamp_date} kind={s.kind} /></div> })}
           {unvisited.slice(0, Math.max(3, 6 - stamps.length)).map((b) => (
             <Link to={`/b/${b.id}`} className="stamp-slot" key={b.id} style={{ textDecoration: 'none' }}>
               <span className="stamp-empty">+<br />{b.name.split(' ')[0]}</span>
             </Link>
           ))}
-        </div>
+        </div></div>
         <div className="panel stack" style={{ gap: 8 }}>
           <div className="between"><strong>{t.name}</strong><span className="muted" style={{ fontSize: '0.92rem' }}>{t.next ? `${t.toNext} more brewer${t.toNext === 1 ? 'y' : 'ies'} to ${t.next}` : 'Top tier'}</span></div>
           <div className="track" style={{ height: 8, background: 'var(--ground-3)', borderRadius: 99, overflow: 'hidden' }}>
@@ -61,8 +61,8 @@ export default function Passport() {
       </section>
 
       {next && <section className="panel stack" aria-label="Next for you">
-        <p className="muted">Next for you</p>
-        <h2>{next.name}, {next.area}</h2>
+        <h2>Next for you: {next.name}</h2>
+        <p style={{ fontWeight: 600 }}>{next.area}</p>
         <p className="muted">{next.tagline}{nextEvent ? ` ${nextEvent.title} this week.` : ''}</p>
         <div className="row" style={{ marginTop: 6 }}>
           <Link className="btn btn-primary grow" to={`/plan/new?b=${next.id}`}>Plan it with the crew</Link>
