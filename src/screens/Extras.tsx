@@ -53,7 +53,7 @@ export function Events() {
   return (
     <Screen>
       <TopBar />
-      <div className="stack"><h1>This week</h1><p className="lead">Screenings, stand-up, tastings and tours at partner breweries.{profile ? ' The match is how well each brewery fits your taste card.' : ''}</p></div>
+      <div className="stack"><h1>This week</h1><p className="lead">Screenings, stand-up, tastings and tours at partner breweries.{profile?.taste_set ? ' The match is how well each brewery fits your taste card.' : ''}</p></div>
       {data.rsvps.length > 0 && <section className="ticket" aria-label="My tickets">
         <div className="t-top stack">
           <h2 className="h-sec">My tickets</h2>
@@ -97,7 +97,7 @@ export function Events() {
           )
         })}
       </div>
-      <QuickEntrySheet action={needName} onClose={() => setNeedName(null)} title="Your name for the list" cta="RSVP" />
+      <QuickEntrySheet action={needName} onClose={() => setNeedName(null)} title="Your name for the list" cta="RSVP" hint="The brewery sees it on the guest list." />
     </Screen>
   )
 }

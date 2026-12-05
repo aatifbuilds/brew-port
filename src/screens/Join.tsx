@@ -76,7 +76,7 @@ export default function Join() {
 
   return (
     <Screen tabs={false}>
-      <TopBar />
+      <TopBar right={profile && step !== 'card' ? <button className="linkbtn" onClick={() => nav(next, { replace: true })}>Not now</button> : undefined} />
       <div className="progress" aria-hidden="true">
         <motion.div animate={{ scaleX: progress / 8 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} />
       </div>

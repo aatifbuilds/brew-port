@@ -4,7 +4,7 @@ import { NEW_PROFILE } from '../lib/profile'
 import { Sheet } from './Shell'
 
 /** The only thing a first-timer fills in: a first name and "21 or over?". The taste quiz is optional, later. */
-export function QuickEntryForm({ cta, onSaved }: { cta: string; onSaved: () => void | Promise<void> }) {
+export function QuickEntryForm({ cta, onSaved, hint = 'Your crew sees it on the vote and the table pass.' }: { cta: string; onSaved: () => void | Promise<void>; hint?: string }) {
   const { saveProfile } = useApp()
   const [name, setName] = useState('')
   const [adult, setAdult] = useState<boolean | null>(null)
@@ -26,7 +26,7 @@ export function QuickEntryForm({ cta, onSaved }: { cta: string; onSaved: () => v
       <div className="field">
         <label htmlFor="qe-name">Your first name</label>
         <input id="qe-name" className="input" autoComplete="given-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
-        <p className="muted small">Your crew sees it on the vote and the table pass.</p>
+        <p className="muted small">{hint}</p>
       </div>
       <div className="field">
         <span className="flabel" id="qe-age">Are you 21 or over?</span>
@@ -44,11 +44,11 @@ export function QuickEntryForm({ cta, onSaved }: { cta: string; onSaved: () => v
 }
 
 /** Opens when an action needs a name first; runs the action once the name is saved. */
-export function QuickEntrySheet({ action, onClose, title, cta }: { action: (() => unknown) | null; onClose: () => void; title: string; cta: string }) {
+export function QuickEntrySheet({ action, onClose, title, cta, hint }: { action: (() => unknown) | null; onClose: () => void; title: string; cta: string; hint?: string }) {
   const { profile } = useApp()
   return (
     <Sheet open={!!action && !profile} onClose={onClose} title={title}>
-      <QuickEntryForm cta={cta} onSaved={async () => { const run = action; onClose(); await run?.() }} />
+      <QuickEntryForm cta={cta} hint={hint} onSaved={async () => { const run = action; onClose(); await run?.() }} />
     </Sheet>
   )
 }

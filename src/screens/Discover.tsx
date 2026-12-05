@@ -61,7 +61,7 @@ export default function Discover() {
                 </div>
               </div>
               {z ? <div className="fit-row">
-                {i === 0 && <span className="tag lime">Most for you</span>}
+                {i === 0 && list.length > 1 && fit > list[1].fit && <span className="tag lime">Most for you</span>}
                 <span className={`fit${z.drinks >= 3 ? ' high' : ''}`}>{z.drinks} zero-proof drink{z.drinks === 1 ? '' : 's'} · {z.dishes} dish{z.dishes === 1 ? '' : 'es'} you can eat</span>
               </div>
               : ranked && <div className="fit-row">
