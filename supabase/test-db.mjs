@@ -154,5 +154,30 @@ await as(H, `select rsvp('ev1', false)`)
 ok((await as(H, `select seats_left from events where id = 'ev1'`)).rows[0].seats_left === seats0, 'cancelling gives the seat back')
 ok(await fails(H, `insert into event_rsvps values ('ev2', $1, 'X')`, [H]), 'cannot write RSVPs directly')
 
+// quick entry (name only) and a real delete
+const Q = '66666666-6666-6666-6666-666666666666'
+await db.exec(`insert into auth.users values ('${Q}')`)
+await as(Q, `insert into profiles (id,name,taste_set) values ($1,'Meera',false)`, [Q])
+ok((await as(Q, `select taste_set from profiles where id = $1`, [Q])).rows[0].taste_set === false, 'quick entry saves a profile without a taste')
+ok((await as(H, `select taste_set from profiles where id = $1`, [H])).rows[0].taste_set === true, 'existing profiles count as tasted')
+const qNight = (await as(H, `select create_night('Quick crew', (now() at time zone 'Asia/Kolkata')::date, '8:00 PM', 4, array['copperline','hopshed']) id`)).rows[0].id
+await as(Q, `select join_night($1)`, [qNight])
+await as(Q, `select cast_vote($1, 'hopshed')`, [qNight])
+ok((await as(Q, `select count(*)::int n from votes where night_id = $1`, [qNight])).rows[0].n === 1, 'a quick-entry guest can join and vote')
+ok(await fails('', `select delete_me()`), 'delete_me refuses without a session')
+const qSeats = (await as(Q, `select seats_left from events where id = 'ev1'`)).rows[0].seats_left
+await as(Q, `select rsvp('ev1', true)`)
+const qOwn = (await as(Q, `select create_night('Meera hosts', (now() at time zone 'Asia/Kolkata')::date, '8:00 PM', 4, array['copperline']) id`)).rows[0].id
+await as(Q, `select delete_me()`)
+await db.exec('reset role')
+const left = (await db.query(`select
+  (select count(*) from auth.users where id = $1)::int u, (select count(*) from profiles where id = $1)::int p,
+  (select count(*) from night_members where user_id = $1)::int m, (select count(*) from event_rsvps where user_id = $1)::int r,
+  (select count(*) from nights where id = $2)::int n, (select count(*) from votes where night_id = $3)::int v`, [Q, qOwn, qNight])).rows[0]
+ok(left.u + left.p + left.m + left.r + left.n === 0, 'delete_me removes the user, profile, memberships, tickets and hosted nights')
+ok(left.v === 0, 'delete_me removes their votes')
+ok((await db.query(`select seats_left from events where id = 'ev1'`)).rows[0].seats_left === qSeats, 'delete_me gives event seats back')
+ok((await db.query(`select count(*)::int n from nights where id = $1`, [qNight])).rows[0].n === 1, 'other crews keep their nights')
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASS')
 process.exit(failures ? 1 : 0)

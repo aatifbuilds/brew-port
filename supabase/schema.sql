@@ -611,6 +611,23 @@ end $$;
 revoke execute on function public.call_staff(uuid,text), public.staff_clear_call(uuid), public.rsvp(text,boolean) from public, anon;
 grant execute on function public.call_staff(uuid,text), public.staff_clear_call(uuid), public.rsvp(text,boolean) to authenticated;
 
+-- ---------- Quick entry and real delete (6 Dec) ----------
+-- false = joined with just a name; their beer taste is unknown, so crew matching skips it.
+alter table public.profiles add column if not exists taste_set boolean not null default true;
+
+-- "Delete my data": removes the person's auth user, and every row cascades from it
+-- (profile, nights they host, crew memberships, votes, stamps, tickets). Seats go back first.
+create or replace function public.delete_me()
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'sign in first'; end if;
+  update events e set seats_left = e.seats_left + 1
+    from event_rsvps r where r.event_id = e.id and r.user_id = auth.uid();
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke execute on function public.delete_me() from public, anon;
+grant execute on function public.delete_me() to authenticated;
+
 -- ---------- Realtime ----------
 do $$
 declare t text;
