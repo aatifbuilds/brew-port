@@ -1,14 +1,19 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Label, Meta } from '../components/craft'
 import { Screen, TopBar } from '../components/Shell'
 import { useApp } from '../lib/app'
 import { breweryFit } from '../lib/reco'
+import { STORY_PROFILE } from '../lib/stories'
 
 const VIBES: [string, string][] = [['tonight', 'On tonight'], ['live-music', 'Live music'], ['sports', 'Sports'], ['large-groups', 'Big groups'], ['rooftop', 'Rooftop'], ['outdoor', 'Outdoor'], ['family', 'Family'], ['chill', 'Chill']]
 
 export default function Discover() {
-  const { breweries, menu, profile } = useApp()
+  const app = useApp()
+  const { breweries, menu } = app
+  const [params] = useSearchParams()
+  // DEV only: ?story shows the page as someone with a taste card (nothing is saved).
+  const profile = import.meta.env.DEV && params.has('story') ? STORY_PROFILE : app.profile
   const [area, setArea] = useState<string>('all')
   const [vibes, setVibes] = useState<string[]>([])
   const [query, setQuery] = useState('')
@@ -52,11 +57,11 @@ export default function Discover() {
                   <Meta parts={[b.area, '₹'.repeat(b.price_band), b.hours]} />
                 </div>
               </div>
-              {(profile || b.tonight) && <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-                {i === 0 && profile && <span className="tag amber">Best match</span>}
-                {profile && <span style={{ fontSize: '0.875rem', fontWeight: 600, color: fit >= 85 ? 'var(--cobalt-text)' : 'var(--text)' }}>{fit >= 85 ? 'Matches your taste' : fit >= 70 ? 'Some beers you’d like' : 'Something different'}</span>}
+              {profile && <div className="fit-row">
+                {i === 0 && <span className="tag lime">Best match</span>}
+                <span className={`fit${fit >= 85 ? ' high' : ''}`}>{fit >= 85 ? 'Matches your taste' : fit >= 70 ? 'Some beers you’d like' : 'Something different'}</span>
               </div>}
-              {b.tonight && <p className="meta-line">Tonight: {b.tonight}</p>}
+              {b.tonight && <p className="tonight"><span className="dot" aria-hidden="true" />Tonight: {b.tonight}</p>}
             </article>
           </Link>
         ))}

@@ -445,3 +445,11 @@ h1.h1-sub { font-size: 1.5625rem; line-height: 1.04; letter-spacing: -0.02em; }
 .route li:last-child .stop { background: var(--lime); color: var(--on-lime); box-shadow: none; }
 .route li:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 36px; bottom: -14px; border-left: 2px dashed var(--line); }
 .route strong { display: block; font-weight: 600; line-height: 22px; margin-top: 5px; }
+
+/* ---------- Discover ---------- */
+.tag.lime { background: var(--lime); color: var(--on-lime); }
+.fit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fit { font-size: 0.875rem; font-weight: 600; }
+.fit.high { color: var(--cobalt-text); }
+.tonight { display: flex; align-items: baseline; gap: 8px; font-size: 0.8125rem; line-height: 18px; color: var(--text); }
+.tonight .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--lime-text); box-shadow: 0 0 0 3px rgb(214 255 61 / 0.18); transform: translateY(-1px); }

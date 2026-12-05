@@ -52,3 +52,6 @@ export function storyData(state: string, uid: string | null, menu: MenuItem[]): 
   const calls: TableCall[] = state === 'live' ? [{ id: 'c1', booking_id: booking.id, member_name: 'Neel', reason: 'water', created_at: at(2), done_at: null }] : []
   return { ...empty, night, members, votes, booking, lines, calls }
 }
+
+// A sample taste card for screens that change when you have one (Discover, Brewery). DEV only.
+export const STORY_PROFILE: Profile = { id: 'story', name: 'Asha', adult: true, fruity: 5, sour: 3, bitter: 2, roasty: 1, diet: 'nonveg', spice: 1, allergies: [], no_alcohol: false }
