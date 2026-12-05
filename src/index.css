@@ -423,3 +423,16 @@ h1.h1-sub { font-size: 1.5625rem; line-height: 1.04; letter-spacing: -0.02em; }
 .invite-data { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 16px 18px; background: var(--surface); border-radius: var(--radius-l); }
 .invite-data dt { font-family: var(--mono); font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .invite-data dd { margin: 2px 0 0; font-weight: 600; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+
+/* ---------- Taste card (quiz) ---------- */
+.progress { height: 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.progress > div { height: 100%; background: var(--cobalt-text); transform-origin: left; }
+.choice { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; border: 0; cursor: pointer;
+  background: var(--surface); color: var(--text); border-radius: var(--radius-l); padding: 18px 20px;
+  transition: transform 300ms var(--spring), background-color 200ms ease, box-shadow 200ms ease; }
+.choice:active { transform: scale(0.96); background: var(--cobalt); color: var(--on-cobalt); }
+.choice:active .muted { color: var(--on-cobalt); }
+.choice-label { font-family: var(--display); font-weight: 900; font-size: 1.375rem; line-height: 26px; letter-spacing: -0.02em; }
+@media (hover: hover) and (pointer: fine) { .choice:hover { box-shadow: inset 0 0 0 1.5px var(--cobalt-text); } }
+.taste-card { border-radius: var(--radius-l); padding: 20px; }
+.taste-sum { font-weight: 600; font-size: 1.0625rem; line-height: 24px; }
