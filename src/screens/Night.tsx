@@ -81,6 +81,7 @@ export default function Night() {
         <TopBar right="Opened from a link" />
         <h1>{preview.title}</h1>
         <p className="lead">{preview.host_name} invited you. {fmtDate(preview.night_date)} · {preview.slot} · {preview.members} in so far. Vote on the brewery: no app, no login, no phone number.</p>
+        <p className="muted" style={{ fontSize: '0.92rem' }}>Your pass lives in this browser, so keep opening the link here.</p>
         {(preview.status === 'closed' || preview.status === 'booked') && <p className="panel">Voting has closed, but you can still join the table pass.</p>}
         {preview.status === 'live' && <p className="panel">The crew is at the table now. Join to order with them.</p>}
         {err && <p className="error" role="alert">{err}</p>}
@@ -168,7 +169,7 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
     {err && <p className="error" role="alert">{err}</p>}
     <div className="stack">
       <button className="btn btn-primary btn-block" onClick={share}>Share on WhatsApp</button>
-      <button className="btn btn-ghost btn-block" onClick={() => navigator.clipboard.writeText(url).then(() => toast('Link copied'))}>Copy the link</button>
+      <button className="btn btn-ghost btn-block" onClick={() => navigator.clipboard.writeText(url).then(() => toast('Link copied'), () => toast(`Couldn't copy. Press and hold to copy: ${url}`))}>Copy the link</button>
     </div>
     {isHost && <section className="paper stack">
       <h3>You're the host</h3>
@@ -304,7 +305,6 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
     return acc
   }, {}))
   const statusWord = { requested: 'Requested', confirmed: 'Confirmed', seated: 'Seated', closed: 'Closed', declined: 'Declined' }[bk.status]
-  const cutoff = (() => { const [t, ap] = n.slot.split(' '); const [h, mm] = t.split(':').map(Number); const H = (h % 12) + (ap === 'PM' ? 12 : 0) - 1; return `${((H + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${H >= 12 ? 'PM' : 'AM'}` })()
 
   return <>
     <motion.section className="paper ticket" aria-label="Table pass" initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 26 }}>
@@ -324,7 +324,7 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
         <p className="muted" style={{ fontSize: '0.92rem' }}>{bk.status === 'closed' ? 'Table closed' : live ? 'On the table tonight' : 'Ready when you sit down'}</p>
         <p style={{ fontWeight: 600, fontSize: '1.05rem' }}>{summary || (live ? 'Nothing yet. Tap Order a round below.' : 'Nothing yet. Add the first round below.')}</p>
         <div className="between" style={{ marginTop: 6 }}>
-          <p className="muted" style={{ fontSize: '0.88rem' }}>{live ? 'Order from your own phone' : closed ? 'Thanks for coming' : `Picked from everyone's taste cards · edit until ${cutoff}`}</p>
+          <p className="muted" style={{ fontSize: '0.88rem' }}>{live ? 'Order from your own phone' : closed ? 'Thanks for coming' : "Picked from everyone's taste cards · change it until you sit down"}</p>
           {bk.status === 'requested' ? <span className="muted" style={{ fontSize: '0.85rem' }}>Code after confirming</span> : <span className="code" aria-label={`Table code ${code}`}>{code}</span>}
         </div>
       </div>

@@ -8,7 +8,7 @@ import { tasteSummary } from '../lib/reco'
 import type { Diet, Profile } from '../lib/types'
 
 type Draft = Omit<Profile, 'id'>
-const START: Draft = { name: '', adult: true, fruity: 3, sour: 2, bitter: 2, roasty: 2, diet: 'nonveg', spice: 2, allergies: [], no_alcohol: false }
+const START: Draft = { name: '', adult: true, fruity: 3, sour: 2, bitter: 2, roasty: 2, diet: 'nonveg', spice: 1, allergies: [], no_alcohol: false }
 
 interface Q { key: string; title: string; hint: string; options: { label: string; sub: string; apply: (d: Draft) => Draft }[] }
 const QUIZ: Q[] = [

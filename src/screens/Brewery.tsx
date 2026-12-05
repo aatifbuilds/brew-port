@@ -47,7 +47,7 @@ export default function Brewery() {
 
   return (
     <Screen>
-      <TopBar right={<button className="linkbtn" onClick={() => nav(-1)}>Back</button>} />
+      <TopBar right={<button className="linkbtn" onClick={() => ((window.history.state?.idx ?? 0) > 0 ? nav(-1) : nav('/discover'))}>Back</button>} />
       <header style={{ background: b.brand.bg, color: b.brand.ink, borderRadius: 'var(--radius-l)', padding: 20, display: 'grid', gridTemplateColumns: '1fr auto', gap: 16, alignItems: 'end', position: 'relative', overflow: 'hidden' }}>
         <div className="stack" style={{ gap: 8 }}>
           <h1 style={{ fontSize: '2.7rem' }}>{b.name}</h1>

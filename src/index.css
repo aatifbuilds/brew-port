@@ -332,3 +332,7 @@ select.input { -webkit-appearance: none; appearance: none; height: 52px; padding
 .item .side { flex-direction: row; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .ctable td .btn { min-width: 92px; }
 .stamp-empty { font-size: 0.82rem; }
+
+/* Long unbroken names wrap instead of pushing the page sideways. */
+h1, h2, h3, .nm { overflow-wrap: anywhere; }
+.grow { min-width: 0; }

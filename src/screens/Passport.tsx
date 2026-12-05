@@ -27,7 +27,7 @@ export default function Passport() {
   async function shareCard() {
     const text = `My Brew Port taste card: ${drinks ? tasteSummary(profile!) : 'zero-proof and great food'}. ${stamps!.length} brewery stamps so far.`
     if (navigator.share) { try { await navigator.share({ text }); return } catch { /* cancelled */ } }
-    await navigator.clipboard.writeText(text); toast('Taste card copied')
+    try { await navigator.clipboard.writeText(text); toast('Taste card copied') } catch { toast("Couldn't copy your card on this browser.") }
   }
 
   return (
