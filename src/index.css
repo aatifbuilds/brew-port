@@ -1,30 +1,31 @@
-/* Brew Port design system: Night Ticket (docs/design/DESIGN.md).
+/* Brew Port design system (docs/design/DESIGN.md).
    Dark by default, because breweries are dim at night; light is a choice on the Me screen (html[data-theme='light']).
-   Cobalt owns every primary action. Lime is the ticket and the "it worked" colour.
-   Unbounded (display), Instrument Sans (reading), JetBrains Mono (data only). */
+   Token names are historical: --cobalt is the primary action colour (beer amber), --lime is the ticket and
+   "it worked" colour (foam cream). Warm near-black ground, no glow.
+   Instrument Sans for headings and reading, JetBrains Mono for data only. */
 :root {
-  --bg: #0D0D14;
-  --surface: #17172A;
-  --surface-2: #22223A;   /* raised: tracks, pressed rows, seg wells */
-  --line: #23233A;
-  --text: #F2F2F7;
-  --muted: #B9BBD6;
-  --cobalt: #3A3DFF;
-  --cobalt-text: #8C8EFF;
-  --cobalt-tint: rgb(58 61 255 / 0.18);
-  --on-cobalt: #FFFFFF;
-  --lime: #D6FF3D;
-  --lime-text: #D6FF3D;   /* lime used as text or ink (stamps, served) */
-  --stamp-first: var(--lime-text);
-  --on-lime: #0D0D14;
-  --on-lime-muted: #3D4A10;
+  --bg: #12100E;
+  --surface: #1C1916;
+  --surface-2: #27231F;   /* raised: tracks, pressed rows, seg wells */
+  --line: #312B25;
+  --text: #F5EFE6;
+  --muted: #B8AD9F;
+  --cobalt: #F0A030;
+  --cobalt-text: #F2B04F;
+  --cobalt-tint: rgb(240 160 48 / 0.16);
+  --on-cobalt: #1A1208;
+  --lime: #F2E2C0;
+  --lime-text: #F2E2C0;   /* foam used as text or ink (stamps, served) */
+  --stamp-first: var(--cobalt-text);
+  --on-lime: #1A1208;
+  --on-lime-muted: #5E4E36;
   --danger: #FF7A6B;
   --danger-tint: rgb(255 122 107 / 0.12);
-  --on-danger: #0D0D14;
-  --glow: 0 12px 30px -10px rgb(58 61 255 / 0.9);
+  --on-danger: #1A1208;
+  --glow: none;
   --sheet-shadow: 0 -20px 40px -20px rgb(0 0 0 / 0.6);
 
-  --display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  --display: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --body: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --out: cubic-bezier(.16, 1, .3, 1);
@@ -39,23 +40,23 @@
 }
 
 :root[data-theme='light'] {
-  --bg: #F5F5FA;
-  --surface: #FFFFFF;
-  --surface-2: #ECECF4;
-  --line: #E2E2EE;
-  --text: #0D0D14;
-  --muted: #4B4D68;
-  --cobalt: #2A2DE0;
-  --cobalt-text: #2A2DE0;
-  --cobalt-tint: rgb(42 45 224 / 0.10);
-  --lime: #C8F02A;
-  --lime-text: #4D6100;
-  --stamp-first: var(--cobalt-text);  /* olive ink reads dull on white; cobalt matches the glow */
+  --bg: #F6F1E8;
+  --surface: #FFFDF8;
+  --surface-2: #EDE5D8;
+  --line: #E3D9C9;
+  --text: #1A1208;
+  --muted: #5E5143;
+  --cobalt: #E8961E;
+  --cobalt-text: #8F4A00;
+  --cobalt-tint: rgb(232 150 30 / 0.14);
+  --lime: #F0D9A8;
+  --lime-text: #6B4E12;
+  --stamp-first: var(--cobalt-text);
   --danger: #C4291A;
   --danger-tint: rgb(196 41 26 / 0.08);
   --on-danger: #FFFFFF;
-  --glow: 0 10px 22px -12px rgb(42 45 224 / 0.6);
-  --sheet-shadow: 0 -20px 40px -20px rgb(13 13 20 / 0.25);
+  --glow: none;
+  --sheet-shadow: 0 -20px 40px -20px rgb(26 18 8 / 0.25);
   color-scheme: light;
 }
 
@@ -77,8 +78,8 @@ body {
 #root { position: relative; }
 
 h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
-h1 { font-size: clamp(2rem, 10.5vw, 2.5rem); line-height: 1; font-weight: 900; letter-spacing: -0.03em; }
-h2 { font-size: 1.5625rem; line-height: 1.04; font-weight: 900; letter-spacing: -0.02em; }
+h1 { font-size: clamp(2rem, 10.5vw, 2.5rem); line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; }
+h2 { font-size: 1.5625rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; }
 h3 { font-size: 1.0625rem; line-height: 22px; font-weight: 700; }
 p { margin: 0; text-wrap: pretty; }
 a { color: inherit; }
@@ -88,6 +89,8 @@ img, svg { display: block; }
 ::selection { background: var(--lime); color: var(--on-lime); }
 input, textarea { caret-color: var(--cobalt-text); }
 .input::placeholder { color: var(--muted); opacity: 0.75; }
+/* Code moves focus to the h1 on a screen change so screen readers announce it; that is not a keyboard stop, so no ring. */
+h1[tabindex="-1"]:focus { outline: none; }
 :focus-visible { outline: 3px solid var(--cobalt-text); outline-offset: 3px; border-radius: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .num, .price, .count { font-variant-numeric: tabular-nums; }
@@ -95,13 +98,8 @@ input, textarea { caret-color: var(--cobalt-text); }
 /* ---------- Layout ---------- */
 .app { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
 .screen { flex: 1; padding: calc(env(safe-area-inset-top) + 16px) 20px 120px; display: flex; flex-direction: column; gap: 20px; }
-/* Entrance: children rise 18px and fade in, staggered 70ms, max 6 steps. */
-.screen > * { animation: rise 600ms var(--out) both; }
-.screen > *:nth-child(2) { animation-delay: 70ms; }
-.screen > *:nth-child(3) { animation-delay: 140ms; }
-.screen > *:nth-child(4) { animation-delay: 210ms; }
-.screen > *:nth-child(5) { animation-delay: 280ms; }
-.screen > *:nth-child(n+6) { animation-delay: 350ms; }
+/* Entrance: the screen fades in once; blocks do not rise in one by one. */
+.screen { animation: fade 220ms ease both; }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 /* One entrance per visit: blocks that arrive late (data replacing a skeleton) only fade (Screen in Shell.tsx). */
 .screen > [data-late] { animation: fade 180ms ease both; animation-delay: 0ms; }
@@ -111,7 +109,7 @@ input, textarea { caret-color: var(--cobalt-text); }
 
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
 .logo { font-family: var(--display); font-weight: 900; font-size: 1.125rem; letter-spacing: -0.02em; text-decoration: none; line-height: 1; display: inline-flex; align-items: center; min-height: 44px; }
-.logo span { color: var(--lime-text); }
+.logo span { color: var(--cobalt-text); }
 .kicker { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
 .muted { color: var(--muted); }
 .lead { font-size: 1rem; line-height: 24px; color: var(--muted); }
@@ -305,7 +303,7 @@ select.input { -webkit-appearance: none; appearance: none; height: 52px; padding
   background: var(--text); color: var(--bg); font-weight: 600; padding: 13px 16px; border-radius: 14px;
   box-shadow: 0 16px 30px -12px rgb(0 0 0 / 0.5); max-width: calc(100vw - 40px);
 }
-.toast::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--lime); flex: none; box-shadow: 0 0 0 3px rgb(214 255 61 / 0.25); }
+.toast::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--lime); flex: none; box-shadow: 0 0 0 3px rgb(242 226 192 / 0.2); }
 .error { background: var(--danger-tint); color: var(--danger); padding: 12px 14px; border-radius: var(--radius-s); font-size: 0.9375rem; font-weight: 500; }
 .empty { text-align: center; color: var(--muted); padding: 24px 14px; border-radius: var(--radius-l); border: 1.5px dashed var(--line); }
 .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--cobalt-text); animation: spin 0.8s linear infinite; margin: 40px auto; }
@@ -444,14 +442,11 @@ h1.h1-sub { font-size: 1.5625rem; line-height: 1.04; letter-spacing: -0.02em; }
 .taste-card { border-radius: var(--radius-l); padding: 20px; }
 .taste-sum { font-weight: 600; font-size: 1.0625rem; line-height: 24px; }
 
-/* ---------- Home: how it works as a route of stops joined by a perforation ---------- */
-.route { list-style: none; margin: 0; padding: 20px; display: flex; flex-direction: column; gap: 18px; position: relative; }
-.route li { display: grid; grid-template-columns: 32px 1fr; gap: 14px; align-items: start; position: relative; }
-.route .stop { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface);
-  box-shadow: inset 0 0 0 1.5px var(--cobalt-text); color: var(--cobalt-text); font-family: var(--display); font-weight: 900; font-size: 0.875rem; }
-.route li:last-child .stop { background: var(--lime); color: var(--on-lime); box-shadow: none; }
-.route li:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 36px; bottom: -14px; border-left: 2px dashed var(--line); }
-.route strong { display: block; font-weight: 600; line-height: 22px; margin-top: 5px; }
+/* ---------- Home: how a night works, as plain rows between hairlines ---------- */
+.route { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.route li { padding: 14px 0; border-top: 1px solid var(--line); }
+.route li:last-child { border-bottom: 1px solid var(--line); }
+.route strong { display: block; font-weight: 600; line-height: 22px; }
 
 /* ---------- Discover ---------- */
 .tag.lime { background: var(--lime); color: var(--on-lime); }
@@ -459,7 +454,7 @@ h1.h1-sub { font-size: 1.5625rem; line-height: 1.04; letter-spacing: -0.02em; }
 .fit { font-size: 0.875rem; font-weight: 600; }
 .fit.high { color: var(--cobalt-text); }
 .tonight { display: flex; align-items: baseline; gap: 8px; font-size: 0.8125rem; line-height: 18px; color: var(--text); }
-.tonight .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--lime-text); box-shadow: 0 0 0 3px rgb(214 255 61 / 0.18); transform: translateY(-1px); }
+.tonight .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--lime-text); box-shadow: 0 0 0 3px rgb(242 226 192 / 0.16); transform: translateY(-1px); }
 
 /* ---------- Brewery ---------- */
 /* The hero keeps the brewery's own label colours (product content); the logo sits above a full-width name. */

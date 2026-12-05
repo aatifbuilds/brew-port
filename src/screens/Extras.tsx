@@ -136,17 +136,14 @@ export function Home() {
     <Screen tabs={!!profile}>
       <TopBar right={profile ? <Link to="/me" className="linkbtn">You</Link> : undefined} />
       <div className="stack-l" style={{ marginTop: 12 }}>
-        <h1>Plan the night, not the table.</h1>
-        <p className="lead">Pick a Bengaluru brewery with your crew from one WhatsApp link. The first round is waiting when you sit down, and every visit stamps your passport.</p>
+        <h1>Plan a brewery night with your crew.</h1>
+        <p className="lead">Partner breweries across Bengaluru. Send one link to the group, everyone votes, and the first round is on the table when you sit down.</p>
       </div>
-      <ol className="route panel" aria-label="How it works">
-        {[['1', 'Vote from a link', 'No app, no login, no phone number.'], ['2', 'One table pass', 'Everyone adds their own dish before you arrive.'], ['3', 'Order from your phone', 'Nobody flags a waiter or orders for six.'], ['4', 'Collect the stamp', 'Every brewery you visit, on one passport.']].map(([n, t, s]) => (
-          <li key={n}>
-            <span className="stop" aria-hidden="true">{n}</span>
-            <div><strong>{t}</strong><p className="muted small">{s}</p></div>
-          </li>
+      <ul className="route" aria-label="How a night works">
+        {[['Vote from WhatsApp', 'Everyone picks from the link. Nothing to install.'], ['Pre-order together', 'Each person adds their own drink and dish before you arrive.'], ['Order at the table', 'Add rounds from your phone instead of waving down a waiter.'], ['Collect stamps', 'Each brewery you visit adds a stamp to your passport.']].map(([t, s]) => (
+          <li key={t}><strong>{t}</strong><p className="muted small">{s}</p></li>
         ))}
-      </ol>
+      </ul>
       <div className="stack">
         {profile ? <Link className="btn btn-primary btn-block" to="/plan/new">Start a night</Link>
           : <Link className="btn btn-primary btn-block" to="/join">Make my taste card</Link>}

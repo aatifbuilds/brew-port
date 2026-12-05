@@ -160,7 +160,7 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
   }
 
   return <>
-    <p className="lead subline"><CountUp value={d.votes.length} /> of {Math.max(n.party_size, d.members.length)} voted · no app or login needed</p>
+    <p className="lead subline"><CountUp value={d.votes.length} /> of {Math.max(n.party_size, d.members.length)} voted</p>
     <div className="avatars" aria-label="Crew">
       {d.members.map((m) => <Avatar key={m.id} name={m.name} voted={voted.has(m.id)} demo={m.demo} />)}
       {Array.from({ length: Math.min(pending, 8) }, (_, i) => <span key={i} className="avatar pending" aria-label="not joined yet">?</span>)}

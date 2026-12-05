@@ -2,7 +2,7 @@
 export type Theme = 'dark' | 'light'
 
 const KEY = 'bp-theme'
-const BAR: Record<Theme, string> = { dark: '#0D0D14', light: '#F5F5FA' }
+const BAR: Record<Theme, string> = { dark: '#12100E', light: '#F6F1E8' }
 
 export function getTheme(): Theme {
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'

@@ -39,7 +39,7 @@ try {
   // ---------- Host ----------
   const host = await open('host', phone)
   await host.goto(BASE + '#/')
-  await host.getByRole('heading', { name: /Plan the night/ }).waitFor()
+  await host.getByRole('heading', { name: /Plan a brewery night/ }).waitFor()
   await shot(host, '01-home')
   await host.getByRole('link', { name: 'Make my taste card' }).click()
   await onboard(host, { name: 'Asha', quiz: ['Yes, bring it', 'Curious', 'Easy on it', 'Light'], diet: 'Veg' })

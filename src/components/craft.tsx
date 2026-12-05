@@ -43,7 +43,7 @@ export function Label({ b, size = 96, className = 'label-art', decorative = fals
         <Motif brand={b.brand} w={w} h={h} />
         <rect x="9" y="9" width={w - 18} height={h - 18} rx="10" fill="none" stroke={b.brand.ink} strokeWidth="2" opacity="0.8" />
         <circle cx={w / 2} cy={h / 2} r="30" fill={b.brand.bg} stroke={b.brand.ink} strokeWidth="2.5" />
-        <text x={w / 2} y={h / 2 + (b.brand.mark.length > 2 ? 8 : 10)} textAnchor="middle" fontFamily="Unbounded, Arial Black, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 22 : 28} fill={b.brand.ink}>{b.brand.mark}</text>
+        <text x={w / 2} y={h / 2 + (b.brand.mark.length > 2 ? 8 : 10)} textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="700" fontSize={b.brand.mark.length > 2 ? 22 : 28} fill={b.brand.ink}>{b.brand.mark}</text>
         <text x={w / 2} y={h - 16} textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="9" letterSpacing="2" fill={b.brand.ink}>BLR</text>
       </svg>
     </div>
@@ -53,7 +53,7 @@ export function Label({ b, size = 96, className = 'label-art', decorative = fals
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)
 
 /* An ink stamp: double ring, the brewery name around the edge, its mark and the date.
-   A fresh stamp lands like a club hand-stamp: from 1.8x, blurred and tilted, down to the page with a cobalt glow that settles. */
+   A fresh stamp lands like a club hand-stamp: from 1.8x, blurred and tilted, down to the page with an amber glow that settles. */
 const OUT = [0.16, 1, 0.3, 1] as const
 export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104, fluid = false }: { b: Brewery; date: string; kind?: string; fresh?: boolean; size?: number; fluid?: boolean }) {
   const reduce = useReducedMotion()
@@ -66,9 +66,9 @@ export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104, f
   const land = fresh && !reduce
   return (
     <motion.div
-      initial={land ? { scale: 1.8, opacity: 0, rotate: rot - 2, filter: 'blur(8px) drop-shadow(0 0 0px rgb(58 61 255 / 0))' } : fresh ? { opacity: 0, rotate: rot } : false}
+      initial={land ? { scale: 1.8, opacity: 0, rotate: rot - 2, filter: 'blur(8px) drop-shadow(0 0 0px rgb(240 160 48 / 0))' } : fresh ? { opacity: 0, rotate: rot } : false}
       animate={land
-        ? { scale: 1, opacity: 1, rotate: rot, filter: ['blur(8px) drop-shadow(0 0 0px rgb(58 61 255 / 0))', 'blur(0px) drop-shadow(0 0 18px rgb(58 61 255 / 0.75))', 'blur(0px) drop-shadow(0 0 4px rgb(58 61 255 / 0.25))'] }
+        ? { scale: 1, opacity: 1, rotate: rot, filter: ['blur(8px) drop-shadow(0 0 0px rgb(240 160 48 / 0))', 'blur(0px) drop-shadow(0 0 18px rgb(240 160 48 / 0.75))', 'blur(0px) drop-shadow(0 0 4px rgb(240 160 48 / 0.25))'] }
         : { scale: 1, opacity: 1, rotate: rot }}
       transition={land ? { duration: 0.8, ease: OUT, filter: { duration: 1.6, times: [0, 0.4, 1], ease: OUT } } : fresh ? { duration: 0.15 } : { duration: 0 }}
       style={fluid ? { width: '100%', aspectRatio: '1', color: ink } : { width: size, height: size, color: ink }}
@@ -82,7 +82,7 @@ export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104, f
         <text fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="9.5" letterSpacing="1.6" fill="currentColor">
           <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{`${name} · ${b.area.toUpperCase()}`}</textPath>
         </text>
-        <text x="60" y="63" textAnchor="middle" fontFamily="Unbounded, Arial Black, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 19 : 25} fill="currentColor">{b.brand.mark}</text>
+        <text x="60" y="63" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="700" fontSize={b.brand.mark.length > 2 ? 19 : 25} fill="currentColor">{b.brand.mark}</text>
         <text x="60" y="78" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="7.5" letterSpacing="0.6" fill="currentColor">{label}</text>
         {kind === 'first' && <text x="60" y="38" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="6.5" letterSpacing="1.2" fill="currentColor">FIRST</text>}
       </svg>

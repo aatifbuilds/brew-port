@@ -82,7 +82,7 @@ export default function Join() {
           transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
 
           {step === 'welcome' && <>
-            <h1>{fromLink ? 'Your crew is picking a brewery.' : 'Plan the night, not the table.'}</h1>
+            <h1>{fromLink ? 'Your crew is picking a brewery.' : 'Plan a brewery night with your crew.'}</h1>
             <p className="lead">{fromLink
               ? 'Answer four quick taste questions so the picks fit you too. No app, no phone number.'
               : 'Pick a brewery with your crew from one WhatsApp link, pre-order the first round, and collect a stamp at every brewery in Bengaluru.'}</p>

@@ -26,7 +26,7 @@ export function PlanHome() {
       <TopBar right={profile ? `Hi, ${profile.name}` : undefined} />
       <div className="stack">
         <h1>Nights out</h1>
-        <p className="lead">Start a night, send one link, let the crew vote. Nobody has to run the table.</p>
+        <p className="lead">Start a night, send one link in your WhatsApp group, and let the crew vote.</p>
       </div>
       <Link to="/plan/new" className="btn btn-primary btn-block">Start a new night</Link>
       {error && <p className="error" role="alert">{error}</p>}
