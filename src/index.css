@@ -555,3 +555,9 @@ h1.h1-sub { font-size: 1.5625rem; line-height: 1.04; letter-spacing: -0.02em; }
 .mix .fill { background: var(--cobalt-text); }
 .sk-kpis { height: 120px; border-radius: var(--radius-l); }
 .sk-table { height: 360px; border-radius: var(--radius-l); }
+.clogo .logo { min-height: 0; line-height: 1.15; }
+@media (max-width: 900px) {
+  .console aside { flex-direction: column; align-items: stretch; gap: 0; }
+  .console aside .cbrew { margin: 6px 0 12px; }
+  .console aside .navs { flex-direction: row; }
+}
