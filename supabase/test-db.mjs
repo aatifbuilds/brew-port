@@ -30,7 +30,8 @@ ok(true, 'schema and seed run twice without errors')
 
 const H = '11111111-1111-1111-1111-111111111111', F = '22222222-2222-2222-2222-222222222222'
 const S = '33333333-3333-3333-3333-333333333333', X = '44444444-4444-4444-4444-444444444444'
-await db.exec(`insert into auth.users values ('${H}'),('${F}'),('${S}'),('${X}')`)
+const L = '55555555-5555-5555-5555-555555555555'
+await db.exec(`insert into auth.users values ('${H}'),('${F}'),('${S}'),('${X}'),('${L}')`)
 
 async function as(uid, sql, params = []) {
   await db.exec(`reset role; select set_config('test.uid', '${uid}', false); set role authenticated;`)
@@ -136,6 +137,10 @@ ok(!(await fails(X, `select add_order($1,'copperline-s1',1)`, [booking])), 'unde
 
 await as(S, `select staff_set_booking($1,'closed')`, [booking])
 ok((await as(H, `select status from nights where id = $1`, [night])).rows[0].status === 'done', 'closing the table ends the night')
+await as(L, `insert into profiles (id,name) values ($1,'Late')`, [L])
+ok(await fails(L, `select join_night($1)`, [night]), 'a newcomer cannot join a finished night')
+ok((await as(L, `select * from nights where id = $1`, [night])).rows.length === 0, 'a newcomer still cannot read a finished night')
+ok(!(await fails(F, `select join_night($1)`, [night])), 'a crew member can still reopen a finished night')
 
 // event RSVPs
 const seats0 = (await as(H, `select seats_left from events where id = 'ev1'`)).rows[0].seats_left

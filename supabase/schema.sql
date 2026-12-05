@@ -314,6 +314,11 @@ begin
   select name into v_name from profiles where id = auth.uid();
   if v_name is null then raise exception 'make a profile first'; end if;
   if not exists (select 1 from nights where id = p_night) then raise exception 'night not found'; end if;
+  -- A finished night is closed to newcomers; people already in the crew can still open it.
+  if (select status from nights where id = p_night) = 'done'
+     and not exists (select 1 from night_members where night_id = p_night and user_id = auth.uid()) then
+    raise exception 'this night has ended';
+  end if;
   if (select count(*) from night_members where night_id = p_night) >= 30 then raise exception 'crew is full'; end if;
   insert into night_members (night_id, user_id, name) values (p_night, auth.uid(), v_name)
   on conflict (night_id, user_id) do update set name = excluded.name

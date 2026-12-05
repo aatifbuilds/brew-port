@@ -16,6 +16,8 @@ interface Data { night: NightT | null; members: Member[]; votes: Vote[]; booking
 const shareUrl = (id: string) => `${window.location.origin}${window.location.pathname}#/n/${id}`
 const STATUS_WORD: Record<OrderLine['status'], string> = { pre: 'Pre-order', sent: 'Sent to bar', preparing: 'Preparing', served: 'Served' }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export default function Night() {
   const { id = '' } = useParams()
   const { uid, profile, brewery, menu, item, toast } = useApp()
@@ -25,6 +27,8 @@ export default function Night() {
   const [err, setErr] = useState<string | null>(null)
 
   const { data, reload, error: loadError } = useLive<Data>(async () => {
+    // A cut-off or mistyped WhatsApp link is "not found", not a database error.
+    if (!UUID.test(id)) return { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [], calls: [] }
     const n = await supabase.from('nights').select('*').eq('id', id).maybeSingle()
     if (n.error) throw n.error
     if (!n.data) return { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [], calls: [] }
@@ -56,6 +60,7 @@ export default function Night() {
 
   // Not a member yet: show who invited you, then join.
   useEffect(() => {
+    if (data && !data.night && !UUID.test(id)) { setPreview(null); return }
     if (data && !data.night) rpc<typeof preview[]>('night_preview', { p_night: id }).then((r) => setPreview((r as never[])[0] ?? null)).catch(() => setPreview(null))
   }, [data, id])
 
@@ -65,18 +70,20 @@ export default function Night() {
     try { await rpc('join_night', { p_night: id }); reload() } catch (e) { setErr((e as Error).message) } finally { setJoining(false) }
   }
 
-  if (!data && loadError) return <Screen><TopBar /><h1>Couldn't load the night</h1><p className="error">{loadError}</p><button className="btn btn-primary" onClick={reload}>Try again</button></Screen>
+  if (!data && loadError) return <Screen><TopBar /><h1>Couldn't load the night</h1><p className="lead">Check your connection and try again.</p><button className="btn btn-primary" onClick={reload}>Try again</button></Screen>
   if (!data) return <Screen><TopBar /><Spinner /></Screen>
 
   if (!data.night) {
     if (preview === undefined) return <Screen><TopBar /><Spinner /></Screen>
     if (preview === null) return <Screen><TopBar /><h1>This night doesn't exist.</h1><p className="lead">The link may be cut off. Ask for it again on WhatsApp.</p><Link className="btn btn-ghost" to="/plan">Start your own night</Link></Screen>
+    if (preview.status === 'done') return <Screen tabs={false}><TopBar right="Opened from a link" /><h1>{preview.title}</h1><p className="lead">This night has ended. {preview.host_name}'s crew has closed the table.</p><Link className="btn btn-primary btn-block" to="/plan">Start your own night</Link></Screen>
     return (
       <Screen tabs={false}>
         <TopBar right="Opened from a link" />
         <h1>{preview.title}</h1>
         <p className="lead">{preview.host_name} invited you. {fmtDate(preview.night_date)} · {preview.slot} · {preview.members} in so far. Vote on the brewery: no app, no login, no phone number.</p>
-        {preview.status !== 'voting' && <p className="panel">Voting has closed, but you can still join the table pass.</p>}
+        {(preview.status === 'closed' || preview.status === 'booked') && <p className="panel">Voting has closed, but you can still join the table pass.</p>}
+        {preview.status === 'live' && <p className="panel">The crew is at the table now. Join to order with them.</p>}
         {err && <p className="error" role="alert">{err}</p>}
         <button className="btn btn-primary btn-block" onClick={join} disabled={joining}>{joining ? 'Joining…' : profile ? `Join as ${profile.name}` : 'Join the vote'}</button>
       </Screen>
@@ -315,8 +322,8 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
       </div>
       <div className="perf" />
       <div className="t-bot stack" style={{ gap: 6 }}>
-        <p className="muted" style={{ fontSize: '0.92rem' }}>{live ? 'On the table tonight' : 'Ready when you sit down'}</p>
-        <p style={{ fontWeight: 600, fontSize: '1.05rem' }}>{summary || 'Nothing yet. Add the first round below.'}</p>
+        <p className="muted" style={{ fontSize: '0.92rem' }}>{bk.status === 'closed' ? 'Table closed' : live ? 'On the table tonight' : 'Ready when you sit down'}</p>
+        <p style={{ fontWeight: 600, fontSize: '1.05rem' }}>{summary || (live ? 'Nothing yet. Tap Order a round below.' : 'Nothing yet. Add the first round below.')}</p>
         <div className="between" style={{ marginTop: 6 }}>
           <p className="muted" style={{ fontSize: '0.88rem' }}>{live ? 'Order from your own phone' : closed ? 'Thanks for coming' : `Picked from everyone's taste cards · edit until ${cutoff}`}</p>
           {bk.status === 'requested' ? <span className="muted" style={{ fontSize: '0.85rem' }}>Code after confirming</span> : <span className="code" aria-label={`Table code ${code}`}>{code}</span>}
