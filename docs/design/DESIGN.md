@@ -15,7 +15,7 @@ Direction B from docs/design/directions.html. Electric, after-dark, gig-night. T
 | Body strong / list item | Instrument Sans | 15 / 22 px | 600 | |
 | Small | Instrument Sans | 13 / 18 px | 400 | never below 12px |
 | Data (codes, dates on the ticket, times) | JetBrains Mono | 11–13 px | 500 | tracking 0.06em; only for data, never decoration |
-| Button | Unbounded | 15 px | 700 | |
+| Button | Unbounded | 15 px | 700 | Exception: small utility buttons in a row (call staff) use Instrument Sans 600, 15 px, so labels never wrap at 330px |
 
 Numbers in tables and counts use `font-variant-numeric: tabular-nums`. Never Inter, Roboto or Arial.
 

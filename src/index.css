@@ -15,6 +15,7 @@
   --on-cobalt: #FFFFFF;
   --lime: #D6FF3D;
   --lime-text: #D6FF3D;   /* lime used as text or ink (stamps, served) */
+  --stamp-first: var(--lime-text);
   --on-lime: #0D0D14;
   --on-lime-muted: #3D4A10;
   --danger: #FF7A6B;
@@ -63,6 +64,7 @@
     --cobalt-tint: rgb(42 45 224 / 0.10);
     --lime: #C8F02A;
     --lime-text: #4D6100;
+    --stamp-first: var(--cobalt-text);  /* olive ink reads dull on white; cobalt matches the glow */
     --danger: #C4291A;
     --danger-tint: rgb(196 41 26 / 0.08);
     --glow: 0 10px 22px -12px rgb(42 45 224 / 0.6);
@@ -133,15 +135,25 @@ input, textarea { caret-color: var(--cobalt-text); }
 /* ---------- Surfaces ---------- */
 /* No borders around everything: groups sit on --surface. */
 .panel, .paper { background: var(--surface); color: var(--text); border-radius: var(--radius-l); padding: 20px; }
+.h-sec { font-family: var(--display); font-size: 1.0625rem; line-height: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.small { font-size: 0.8125rem; line-height: 18px; }
+.hint { font-size: 0.875rem; line-height: 20px; color: var(--muted); text-align: center; }
 .divider { height: 1px; background: var(--line); border: 0; margin: 0; }
 
 /* The ticket: lime tear-off, perforation with two notches cut in the page colour, mono code. */
-.ticket {
-  position: relative; padding: 0; overflow: visible; background: var(--lime);
+/* Lime surfaces (the ticket, the winner): tokens re-scoped so text, lines and links read on lime. */
+.on-lime, .ticket {
+  background: var(--lime); color: var(--on-lime);
   --text: var(--on-lime); --muted: var(--on-lime-muted); --line: rgb(13 13 20 / 0.16);
   --surface-2: rgb(13 13 20 / 0.08); --cobalt-text: var(--on-lime); --lime-text: var(--on-lime);
-  color: var(--on-lime);
 }
+.ticket { position: relative; padding: 0; overflow: visible; border-radius: var(--radius-l); }
+.ticket .t-head { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.ticket .t-sum { font-weight: 600; font-size: 1rem; line-height: 22px; }
+.ticket .t-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 6px; }
+.ticket .t-foot .code { font-size: 0.9375rem; font-weight: 500; white-space: nowrap; }
+.ticket .status { background: transparent; color: var(--on-lime); box-shadow: inset 0 0 0 1.5px rgb(13 13 20 / 0.4); }
+.ticket .s-preparing, .ticket .s-served { background: var(--on-lime); color: var(--lime); box-shadow: none; }
 .ticket > .t-top, .ticket > .t-bot { padding: 18px 20px; }
 .ticket .perf { position: relative; height: 0; border-top: 2px dashed rgb(13 13 20 / 0.35); margin: 0 14px; }
 .ticket .perf::before, .ticket .perf::after {
@@ -210,7 +222,7 @@ select.input { -webkit-appearance: none; appearance: none; height: 52px; padding
 .bar .fill { height: 100%; border-radius: 99px; background: var(--cobalt-text); transform-origin: left; }
 
 /* ---------- Vote ---------- */
-.vote { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 12px 0; cursor: pointer; border-radius: var(--radius-s); transition: transform 300ms var(--spring); }
+.vote { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 12px 0; cursor: pointer; border-radius: 0; transition: transform 300ms var(--spring); }
 .vote:active:not(:disabled) { transform: scale(0.98); }
 .vote:disabled { cursor: default; }
 .vote .name { font-weight: 600; font-size: 1rem; }
@@ -307,8 +319,11 @@ select.input { -webkit-appearance: none; appearance: none; height: 52px; padding
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.05), transparent); animation: shimmer 1.4s ease-in-out infinite; }
 @keyframes shimmer { to { transform: translateX(100%); } }
 
-.calls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.calls .btn { padding: 0 8px; white-space: normal; line-height: 1.15; font-size: 0.8125rem; }
+/* Call staff: Water and Call staff side by side, the bill on its own row. Small utility buttons use the body font. */
+.calls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.calls .btn { padding: 0 10px; font-family: var(--body); font-weight: 600; font-size: 0.9375rem; letter-spacing: 0; }
+.calls .btn:last-child { grid-column: 1 / -1; }
+.calls .btn[aria-pressed='true']:disabled { opacity: 1; background: var(--cobalt-tint); color: var(--cobalt-text); box-shadow: none; }
 .callbadge { display: inline-block; font-family: var(--display); font-size: 0.6875rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--danger); color: var(--bg); margin-left: 6px; vertical-align: 1px; }
 
 /* ---------- Console (desktop) ---------- */
@@ -369,11 +384,42 @@ select.input { -webkit-appearance: none; appearance: none; height: 52px; padding
 h1, h2, h3 { overflow-wrap: break-word; }
 .nm { overflow-wrap: anywhere; }
 .nowrap { white-space: nowrap; }
-.meta-line { font-size: 0.8125rem; line-height: 18px; color: var(--muted); overflow: hidden; }
+.meta-line { font-size: 0.8125rem; line-height: 18px; color: var(--muted); }
 /* Separator dots: every part starts with one, and the dot of the first part on each line falls in a clipped margin. */
-.meta-line .mw { display: block; margin-left: -1.1em; }
-.meta-line .mi { display: inline-block; }
-.meta-line .mi::before { content: '·'; display: inline-block; width: 1.1em; text-align: center; }
+.dots { overflow: hidden; }
+.dots .mw { display: block; margin-left: -1.1em; }
+.dots .mi { display: inline-block; }
+.dots .mi::before { content: '·'; display: inline-block; width: 1.1em; text-align: center; }
 /* Card header: small label + name. The name column is wide enough for every brewery name on one line at 330px. */
 .card-head { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; }
 .card { padding: 16px; }
+
+/* ---------- The Night ---------- */
+.vote + .vote { border-top: 1px solid var(--line); }
+.vote .vote-top { display: flex; align-items: flex-start; gap: 10px; }
+.vote .area { display: block; font-size: 0.8125rem; line-height: 18px; }
+.vote-count { font-family: var(--display); font-weight: 900; font-size: 1.25rem; line-height: 24px; min-width: 1.4ch; text-align: right; }
+.vote[aria-pressed='true'] .name { color: var(--cobalt-text); }
+.vote .mine { margin-left: 0; align-self: center; }
+.winner { border-radius: var(--radius-l); padding: 18px; display: grid; grid-template-columns: 72px 1fr; gap: 16px; align-items: center; }
+.winner h2 { font-size: 1.375rem; }
+.linkbtn.small { padding: 0 4px; font-size: 0.8125rem; }
+.linkbtn.quiet { color: var(--muted); font-weight: 600; font-size: 0.8125rem; }
+.bill-total { font-family: var(--display); font-weight: 900; font-size: 1.5625rem; letter-spacing: -0.02em; }
+.bill-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.bill-row.me { font-weight: 600; }
+.stamp-card { width: min(340px, 86vw); padding: 28px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.sheet h3.more { margin-top: 22px; }
+.sk-h1 { height: 40px; width: 72%; }
+.sk-line { height: 16px; width: 48%; }
+.sk-ticket { height: 230px; border-radius: var(--radius-l); }
+.sk-btn { height: 52px; border-radius: var(--radius); }
+/* Once the table pass exists, the ticket is the hero: the night's title steps down to Title size. */
+h1.h1-sub { font-size: 1.5625rem; line-height: 1.04; letter-spacing: -0.02em; }
+/* Your vote: a thin cobalt rule at the panel's edge. */
+.vote { position: relative; }
+.vote[aria-pressed='true']::before { content: ''; position: absolute; left: -20px; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--cobalt-text); }
+/* Invite facts as data, like the ticket. */
+.invite-data { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 16px 18px; background: var(--surface); border-radius: var(--radius-l); }
+.invite-data dt { font-family: var(--mono); font-weight: 500; font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.invite-data dd { margin: 2px 0 0; font-weight: 600; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }

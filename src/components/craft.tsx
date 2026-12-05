@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { animate, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 import { SCALES, type Brand, type Brewery, type Scale } from '../lib/types'
 
 /* A generated craft-beer label for each brewery: its own colours, a printed pattern, its mark. */
@@ -57,7 +58,7 @@ const OUT = [0.16, 1, 0.3, 1] as const
 export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104 }: { b: Brewery; date: string; kind?: string; fresh?: boolean; size?: number }) {
   const reduce = useReducedMotion()
   const rot = (hash(b.id + date) % 14) - 7
-  const ink = kind === 'first' ? 'var(--lime-text)' : 'var(--cobalt-text)'
+  const ink = kind === 'first' ? 'var(--stamp-first)' : 'var(--cobalt-text)'
   const id = `arc-${b.id}-${date}`
   const d = new Date(date + 'T12:00:00')
   const label = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }).toUpperCase()
@@ -138,5 +139,19 @@ export function NoSplit({ text }: { text: string }) {
 /* A meta line ("Sports · Hopshed · Sat, 5 Dec, 8:00 pm"): each part stays whole and only wraps at the dots. */
 export function Meta({ parts, className = 'meta-line' }: { parts: (string | false | null | undefined)[]; className?: string }) {
   const list = parts.filter(Boolean) as string[]
-  return <p className={className}><span className="mw">{list.map((p, i) => <span key={i} className="mi"><span className="nowrap">{p}</span> </span>)}</span></p>
+  return <p className={`${className} dots`}><span className="mw">{list.map((p, i) => <span key={i} className="mi"><span className="nowrap">{p}</span> </span>)}</span></p>
+}
+
+/* A number that counts up over 600ms when it changes (not on first render). Reduced motion: jumps. */
+export function CountUp({ value, format = String }: { value: number; format?: (n: number) => string }) {
+  const reduce = useReducedMotion()
+  const [shown, setShown] = useState(value)
+  const from = useRef(value)
+  useEffect(() => {
+    if (reduce || from.current === value) { from.current = value; return }
+    const ctl = animate(from.current, value, { duration: 0.6, ease: OUT, onUpdate: (v) => setShown(Math.round(v)) })
+    from.current = value
+    return () => ctl.stop()
+  }, [value, reduce])
+  return <span className="num">{format(reduce ? value : shown)}</span>
 }

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Avatar, InkStamp, Label, Spinner } from '../components/craft'
+import { Avatar, CountUp, InkStamp, Label, Meta } from '../components/craft'
 import { Screen, Sheet, TopBar } from '../components/Shell'
 import { useApp } from '../lib/app'
 import { useLive } from '../lib/live'
@@ -10,6 +10,7 @@ import { rpc, supabase } from '../lib/supabase'
 import type { Booking, Member, MenuItem, Night as NightT, OrderLine, Profile, Stamp, TableCall, Vote } from '../lib/types'
 import { ItemRow } from './Brewery'
 import { fmtDate } from '../lib/format'
+import { storyData, storyPreview } from '../lib/stories'
 
 interface Data { night: NightT | null; members: Member[]; votes: Vote[]; booking: Booking | null; lines: OrderLine[]; crew: Profile[]; stamps: Stamp[]; calls: TableCall[] }
 
@@ -17,16 +18,31 @@ const shareUrl = (id: string) => `${window.location.origin}${window.location.pat
 const STATUS_WORD: Record<OrderLine['status'], string> = { pre: 'Pre-order', sent: 'Sent to bar', preparing: 'Preparing', served: 'Served' }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// DEV only: #/n/story-<state> shows a fake night for design review (no database writes).
+const storyOf = (id: string) => (import.meta.env.DEV && id.startsWith('story-') ? id.slice(6) : null)
+
+function NightSkeleton() {
+  return (
+    <Screen>
+      <TopBar />
+      <div className="stack" aria-busy="true" aria-label="Loading the night"><div className="skeleton sk-h1" /><div className="skeleton sk-line" /></div>
+      <div className="skeleton sk-ticket" />
+      <div className="skeleton sk-btn" />
+    </Screen>
+  )
+}
 
 export default function Night() {
   const { id = '' } = useParams()
   const { uid, profile, brewery, menu, item, toast } = useApp()
   const nav = useNavigate()
-  const [preview, setPreview] = useState<{ title: string; host_name: string; members: number; status: string; night_date: string; slot: string } | null | undefined>(undefined)
+  const story = storyOf(id)
+  const [preview, setPreview] = useState<{ title: string; host_name: string; members: number; status: string; night_date: string; slot: string } | null | undefined>(() => (import.meta.env.DEV && story ? storyPreview(story) : undefined))
   const [joining, setJoining] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
   const { data, reload, error: loadError } = useLive<Data>(async () => {
+    if (import.meta.env.DEV && story) return storyData(story, uid, menu)
     // A cut-off or mistyped WhatsApp link is "not found", not a database error.
     if (!UUID.test(id)) return { night: null, members: [], votes: [], booking: null, lines: [], crew: [], stamps: [], calls: [] }
     const n = await supabase.from('nights').select('*').eq('id', id).maybeSingle()
@@ -60,8 +76,8 @@ export default function Night() {
 
   // Not a member yet: show who invited you, then join.
   useEffect(() => {
-    if (data && !data.night && UUID.test(id)) rpc<typeof preview[]>('night_preview', { p_night: id }).then((r) => setPreview((r as never[])[0] ?? null)).catch(() => setPreview(null))
-  }, [data, id])
+    if (data && !data.night && !story && UUID.test(id)) rpc<typeof preview[]>('night_preview', { p_night: id }).then((r) => setPreview((r as never[])[0] ?? null)).catch(() => setPreview(null))
+  }, [data, id, story])
 
   async function join() {
     if (!profile) { nav(`/join?next=${encodeURIComponent(`/n/${id}`)}`); return }
@@ -70,18 +86,24 @@ export default function Night() {
   }
 
   if (!data && loadError) return <Screen><TopBar /><h1>Couldn't load the night</h1><p className="lead">Check your connection and try again.</p><button className="btn btn-primary" onClick={reload}>Try again</button></Screen>
-  if (!data) return <Screen><TopBar /><Spinner /></Screen>
+  if (!data) return <NightSkeleton />
 
   if (!data.night) {
-    if (preview === null || !UUID.test(id)) return <Screen><TopBar /><h1>This night doesn't exist.</h1><p className="lead">The link may be cut off. Ask for it again on WhatsApp.</p><Link className="btn btn-ghost" to="/plan">Start your own night</Link></Screen>
-    if (preview === undefined) return <Screen><TopBar /><Spinner /></Screen>
+    if (preview === null || (!story && !UUID.test(id))) return <Screen><TopBar /><h1>This night doesn't exist.</h1><p className="lead">The link may be cut off. Ask for it again on WhatsApp.</p><Link className="btn btn-ghost" to="/plan">Start your own night</Link></Screen>
+    if (preview === undefined) return <NightSkeleton />
     if (preview.status === 'done') return <Screen tabs={false}><TopBar right="Opened from a link" /><h1>{preview.title}</h1><p className="lead">This night has ended. {preview.host_name}'s crew has closed the table.</p><Link className="btn btn-primary btn-block" to="/plan">Start your own night</Link></Screen>
     return (
       <Screen tabs={false}>
         <TopBar right="Opened from a link" />
         <h1>{preview.title}</h1>
-        <p className="lead">{preview.host_name} invited you. {fmtDate(preview.night_date)} · {preview.slot} · {preview.members} in so far. Vote on the brewery: no app, no login, no phone number.</p>
-        <p className="muted" style={{ fontSize: '0.92rem' }}>Your pass lives in this browser, so keep opening the link here.</p>
+        <p className="lead subline">{preview.host_name} invited you.</p>
+        <dl className="invite-data">
+          <div><dt>Date</dt><dd>{fmtDate(preview.night_date)}</dd></div>
+          <div><dt>Time</dt><dd>{preview.slot}</dd></div>
+          <div><dt>In so far</dt><dd>{preview.members}</dd></div>
+        </dl>
+        <p className="lead">Vote on the brewery: no app, no login, no phone number.</p>
+        <p className="muted small">Your pass lives in this browser, so keep opening the link here.</p>
         {(preview.status === 'closed' || preview.status === 'booked') && <p className="panel">Voting has closed, but you can still join the table pass.</p>}
         {preview.status === 'live' && <p className="panel">The crew is at the table now. Join to order with them.</p>}
         {err && <p className="error" role="alert">{err}</p>}
@@ -94,18 +116,17 @@ export default function Night() {
   const isHost = n.host === uid
   const me = data.members.find((m) => m.user_id === uid)
   const winner = brewery(n.winner)
-  const title = <div className="stack" style={{ gap: 6 }}><h1>{n.title}</h1></div>
 
   return (
     <Screen>
       <TopBar right={n.status === 'live' ? 'At the table' : `${fmtDate(n.night_date)} · ${n.slot}`} />
-      {title}
+      <h1 className={n.status === 'booked' || n.status === 'live' || n.status === 'done' ? 'h1-sub' : undefined}>{n.title}</h1>
       {n.status === 'voting' && <Voting d={data} isHost={isHost} meId={me?.id} reload={reload} />}
       {n.status === 'closed' && winner && <Closed d={data} isHost={isHost} reload={reload} />}
       {(n.status === 'booked' || n.status === 'live' || n.status === 'done') && !data.booking && <p className="panel">Loading the table pass… <button className="linkbtn" onClick={reload}>Refresh</button></p>}
       {(n.status === 'booked' || n.status === 'live' || n.status === 'done') && winner && data.booking &&
         <TablePass d={data} me={me} isHost={isHost} winnerMenu={menu.filter((i) => i.brewery_id === winner.id)} item={item} toast={toast} reload={reload} />}
-      <StampWatcher stamps={data.stamps} uid={uid} nightId={n.id} />
+      <StampWatcher stamps={data.stamps} uid={uid} nightId={n.id} demo={import.meta.env.DEV && story === 'stamp' ? { id: 'story', user_id: uid ?? '', brewery_id: 'copperline', stamp_date: n.night_date, kind: 'first', night_id: n.id, created_at: '' } : undefined} />
     </Screen>
   )
 }
@@ -139,14 +160,14 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
   }
 
   return <>
-    <p className="lead" style={{ marginTop: -10 }}>{d.votes.length} of {Math.max(n.party_size, d.members.length)} voted · no app or login needed</p>
+    <p className="lead subline"><CountUp value={d.votes.length} /> of {Math.max(n.party_size, d.members.length)} voted · no app or login needed</p>
     <div className="avatars" aria-label="Crew">
       {d.members.map((m) => <Avatar key={m.id} name={m.name} voted={voted.has(m.id)} demo={m.demo} />)}
       {Array.from({ length: Math.min(pending, 8) }, (_, i) => <span key={i} className="avatar pending" aria-label="not joined yet">?</span>)}
     </div>
 
     <section className="panel" aria-label="Vote">
-      <div className="between" style={{ marginBottom: 4 }}><h2>Where tonight?</h2><span className="muted" style={{ fontSize: '0.92rem' }}>{deadline}</span></div>
+      <div className="stack" style={{ gap: 2, marginBottom: 4 }}><h2 className="h-sec">Where tonight?</h2><span className="code muted">{deadline}</span></div>
       {n.shortlist.map((bid) => {
         const b = brewery(bid)!
         const fit = breweryFit(b, menu, d.crew)
@@ -154,16 +175,17 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
         return (
           <button key={bid} className={`vote${bid === top && c > 0 ? ' lead' : ''}`} disabled={!!busy}
             onClick={() => act('vote', () => rpc('cast_vote', { p_night: n.id, p_brewery: bid }))} aria-pressed={myVote === bid}>
-            <div className="between">
-              <span><span className="name">{b.name}</span><span className="area" style={{ display: 'block', fontSize: '0.92rem' }}>{b.area}</span></span>
-              <span className="mine-row">{myVote === bid && <span className="mine">✓ You</span>}<strong style={{ fontVariantNumeric: 'tabular-nums', fontSize: '1.15rem' }}>{c}</strong></span>
+            <div className="vote-top">
+              <span className="grow"><span className="name">{b.name}</span><span className="area">{b.area}</span></span>
+              {myVote === bid && <span className="mine">✓ You</span>}
+              <strong className="vote-count"><CountUp value={c} /></strong>
             </div>
-            <div className="track"><motion.div className="fill" style={{ transformOrigin: 'left' }} initial={{ scaleX: 0 }} animate={{ scaleX: c / max }} transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }} /></div>
+            <div className="track"><motion.div className="fill" style={{ transformOrigin: 'left' }} initial={{ scaleX: 0 }} animate={{ scaleX: c / max }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} /></div>
             <span className="why">{d.crew.length > 1 ? `Matches ${fit.fans} of ${fit.of} taste cards` : 'Fits your taste card'}{b.tonight ? ` · ${b.tonight.toLowerCase()}` : ''}</span>
           </button>
         )
       })}
-      <p className="muted" style={{ fontSize: '0.88rem', marginTop: 6 }}>{myVote ? 'Tap another to change your vote.' : 'Tap a brewery to vote.'}</p>
+      <p className="muted small" style={{ marginTop: 6 }}>{myVote ? 'Tap another to change your vote.' : 'Tap a brewery to vote.'}</p>
     </section>
 
     {err && <p className="error" role="alert">{err}</p>}
@@ -171,11 +193,11 @@ function Voting({ d, isHost, meId, reload }: { d: Data; isHost: boolean; meId?: 
       <button className="btn btn-primary btn-block" onClick={share}>Share on WhatsApp</button>
       <button className="btn btn-ghost btn-block" onClick={() => navigator.clipboard.writeText(url).then(() => toast('Link copied'), () => toast(`Couldn't copy. Press and hold to copy: ${url}`))}>Copy the link</button>
     </div>
-    {isHost && <section className="paper stack">
+    {isHost && <section className="panel stack">
       <h3>You're the host</h3>
-      <p className="muted" style={{ fontSize: '0.95rem' }}>Close the vote when enough people are in. Ties go to the better taste match.</p>
-      <button className="btn btn-dark btn-block" disabled={!!busy || d.votes.length === 0} onClick={() => act('close', () => rpc('close_vote', { p_night: n.id }))}>{busy === 'close' ? 'Closing…' : 'Close the vote'}</button>
-      {rehearse && <button className="linkbtn" style={{ color: 'var(--ink-muted)', fontWeight: 600, fontSize: '0.88rem' }} disabled={!!busy} onClick={() => act('demo', () => rpc('demo_fill', { p_night: n.id }))}>Rehearsal: add 4 practice votes</button>}
+      <p className="muted">Close the vote when enough people are in. Ties go to the better taste match.</p>
+      <button className="btn btn-primary btn-block" disabled={!!busy || d.votes.length === 0} onClick={() => act('close', () => rpc('close_vote', { p_night: n.id }))}>{busy === 'close' ? 'Closing…' : 'Close the vote'}</button>
+      {rehearse && <button className="linkbtn quiet" disabled={!!busy} onClick={() => act('demo', () => rpc('demo_fill', { p_night: n.id }))}>Rehearsal: add 4 practice votes</button>}
     </section>}
   </>
 }
@@ -196,29 +218,29 @@ function Closed({ d, isHost, reload }: { d: Data; isHost: boolean; reload: () =>
     try { await rpc('request_booking', { p_night: n.id, p_seating: seating, p_occasion: occasion }); reload() } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
   return <>
-    <motion.section className="panel row" style={{ gap: 16 }} initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }}>
-      <Label b={b} size={84} />
-      <div className="grow stack" style={{ gap: 4 }}>
-        <h2>{b.name}</h2>
+    <motion.section className="on-lime winner" initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 32 }}>
+      <Label b={b} size={72} />
+      <div className="stack" style={{ gap: 4, minWidth: 0 }}>
         <p style={{ fontWeight: 600 }}>The crew's pick</p>
-        <p className="muted" style={{ fontSize: '0.92rem' }}>{c} of {d.votes.length} votes · {b.area}</p>
+        <h2>{b.name}</h2>
+        <p className="muted small">{c} of {d.votes.length} votes · {b.area}</p>
       </div>
     </motion.section>
-    {isHost ? <section className="paper stack-l">
-      <h2>Book the table</h2>
+    {isHost ? <section className="panel stack-l">
+      <h2 className="h-sec">Book the table</h2>
       <p className="muted">{fmtDate(n.night_date)} at {n.slot}, for {Math.max(n.party_size, d.members.length)}. The brewery confirms it on their side.</p>
       <div className="field"><span className="flabel">Seating</span>
-        <div className="seg" role="group" aria-label="Seating" style={{ background: 'var(--cream-2)', borderColor: 'transparent' }}>
-          {[['indoor', 'Indoor'], ['outdoor', 'Outdoor'], ['screen', 'Near the screen']].map(([v, l]) => <button key={v} aria-pressed={seating === v} onClick={() => setSeating(v)} style={{ color: seating === v ? 'var(--cream)' : 'var(--ink-muted)', background: seating === v ? 'var(--ink)' : 'transparent' }}>{l}</button>)}
+        <div className="seg" role="group" aria-label="Seating">
+          {[['indoor', 'Indoor'], ['outdoor', 'Outdoor'], ['screen', 'Near the screen']].map(([v, l]) => <button key={v} aria-pressed={seating === v} onClick={() => setSeating(v)}>{l}</button>)}
         </div>
       </div>
       <div className="field"><span className="flabel">Occasion</span>
-        <div className="seg" role="group" aria-label="Occasion" style={{ background: 'var(--cream-2)', borderColor: 'transparent' }}>
-          {[['none', 'Just us'], ['birthday', 'Birthday'], ['team', 'Team outing']].map(([v, l]) => <button key={v} aria-pressed={occasion === v} onClick={() => setOccasion(v)} style={{ color: occasion === v ? 'var(--cream)' : 'var(--ink-muted)', background: occasion === v ? 'var(--ink)' : 'transparent' }}>{l}</button>)}
+        <div className="seg" role="group" aria-label="Occasion">
+          {[['none', 'Just us'], ['birthday', 'Birthday'], ['team', 'Team outing']].map(([v, l]) => <button key={v} aria-pressed={occasion === v} onClick={() => setOccasion(v)}>{l}</button>)}
         </div>
       </div>
       {err && <p className="error" role="alert">{err}</p>}
-      <button className="btn btn-dark btn-block" disabled={busy} onClick={book}>{busy ? 'Requesting…' : 'Request the table'}</button>
+      <button className="btn btn-primary btn-block" disabled={busy} onClick={book}>{busy ? 'Requesting…' : 'Request the table'}</button>
     </section> : <p className="panel">{host} is booking the table. The table pass shows up here the moment it's requested.</p>}
   </>
 }
@@ -291,7 +313,7 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
   }
 
   const summary = Object.entries(d.lines.reduce<Record<string, number>>((acc, l) => { const nm = item(l.item_id)?.name ?? 'Item'; acc[nm] = (acc[nm] ?? 0) + l.qty; return acc }, {}))
-    .map(([nm, q]) => (q > 1 ? `${q} × ${nm}` : nm)).join(' · ')
+    .map(([nm, q]) => (q > 1 ? `${q} × ${nm}` : nm))
   const byPerson = d.members.map((m) => {
     const lines = d.lines.filter((l) => l.member_id === m.id)
     return { m, lines, total: lines.reduce((s, l) => s + (item(l.item_id)?.price ?? 0) * l.qty, 0) }
@@ -307,10 +329,10 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
   const statusWord = { requested: 'Requested', confirmed: 'Confirmed', seated: 'Seated', closed: 'Closed', declined: 'Declined' }[bk.status]
 
   return <>
-    <motion.section className="paper ticket" aria-label="Table pass" initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 26 }}>
+    <section className="ticket" aria-label="Table pass">
       <div className="t-top">
-        <div className="between">
-          <h2 style={{ fontSize: '2.2rem' }}>{b.name}</h2>
+        <div className="t-head">
+          <h2>{b.name}</h2>
           <span className={`status ${bk.status === 'requested' ? 's-pre' : bk.status === 'confirmed' ? 's-preparing' : 's-served'}`} aria-live="polite">{statusWord}</span>
         </div>
         <dl className="meta">
@@ -321,14 +343,14 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
       </div>
       <div className="perf" />
       <div className="t-bot stack" style={{ gap: 6 }}>
-        <p className="muted" style={{ fontSize: '0.92rem' }}>{bk.status === 'closed' ? 'Table closed' : live ? 'On the table tonight' : 'Ready when you sit down'}</p>
-        <p style={{ fontWeight: 600, fontSize: '1.05rem' }}>{summary || (live ? 'Nothing yet. Tap Order a round below.' : 'Nothing yet. Add the first round below.')}</p>
-        <div className="between" style={{ marginTop: 6 }}>
-          <p className="muted" style={{ fontSize: '0.88rem' }}>{live ? 'Order from your own phone' : closed ? 'Thanks for coming' : "Picked from everyone's taste cards · change it until you sit down"}</p>
-          {bk.status === 'requested' ? <span className="muted" style={{ fontSize: '0.85rem' }}>Code after confirming</span> : <span className="code" aria-label={`Table code ${code}`}>{code}</span>}
+        <p className="muted small">{bk.status === 'closed' ? 'Table closed' : live ? 'On the table tonight' : 'Ready when you sit down'}</p>
+        {summary.length ? <Meta parts={summary} className="t-sum" /> : <p className="t-sum">{live ? 'Nothing yet. Tap Order a round below.' : 'Nothing yet. Add the first round below.'}</p>}
+        <div className="t-foot">
+          <p className="muted small">{live ? 'Order from your own phone' : closed ? 'Thanks for coming' : "Picked from everyone's taste cards · change it until you sit down"}</p>
+          {bk.status === 'requested' ? <span className="muted small">Code after confirming</span> : <span className="code" aria-label={`Table code ${code}`}>{code}</span>}
         </div>
       </div>
-    </motion.section>
+    </section>
 
     {!closed && <div className="stack">
       <button className="btn btn-primary btn-block" disabled={busy} onClick={() => setSheet(true)}>{live ? 'Order a round' : 'Add a dish to the pass'}</button>
@@ -340,23 +362,23 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
           return <button key={r} className={`btn btn-small ${open ? 'btn-primary' : 'btn-ghost'}`} disabled={busy || !!open} onClick={() => call(r)} aria-pressed={!!open}>{open ? waiting : label}</button>
         })}
       </div>}
-      {!live && <p className="muted" style={{ fontSize: '0.9rem', textAlign: 'center' }}>{bk.status === 'requested' ? `Waiting for ${b.name} to confirm. This page updates by itself.` : `Show the code ${code} when you arrive. Staff seat the table and your pre-order goes to the bar.`}</p>}
+      {!live && <p className="hint">{bk.status === 'requested' ? `Waiting for ${b.name} to confirm. This page updates by itself.` : `Show the code ${code} when you arrive. Staff seat the table and your pre-order goes to the bar.`}</p>}
     </div>}
 
     {d.lines.length > 0 && <section className="panel stack" aria-label="Orders">
-      <div className="between"><h2>{live || closed ? 'The table' : 'The pre-order'}</h2><span className="muted" style={{ fontSize: '0.9rem' }}>{d.lines.length} item{d.lines.length === 1 ? '' : 's'}</span></div>
+      <div className="between"><h2 className="h-sec">{live || closed ? 'The table' : 'The pre-order'}</h2><span className="muted small">{d.lines.length} item{d.lines.length === 1 ? '' : 's'}</span></div>
       <AnimatePresence initial={false}>
         {groups.map((g) => {
           const it = item(g.item_id)
           const mine = g.member_id === me?.id
           const newest = g.lines[g.lines.length - 1]
           return (
-            <motion.div key={g.key} className="item" layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }} style={{ overflow: 'hidden' }}>
+            <motion.div key={g.key} className="item" layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, height: 'auto' }} exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] } }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }} style={{ overflow: 'hidden' }}>
               <span className="nm">{g.qty > 1 ? `${g.qty} × ` : ''}{it?.name}</span>
               <span className="sub">{mine ? 'You' : g.member_name}</span>
               <span className="side">
                 {g.status !== 'pre' && <span className={`status s-${g.status}`}>{STATUS_WORD[g.status]}</span>}
-                {(mine || isHost) && (g.status === 'pre' || g.status === 'sent') && <button className="linkbtn" style={{ padding: '0 4px', minHeight: 44, fontSize: '0.88rem' }} disabled={busy} onClick={() => remove(newest)}>{g.qty > 1 ? 'Remove one' : 'Remove'}</button>}
+                {(mine || isHost) && (g.status === 'pre' || g.status === 'sent') && <button className="linkbtn small" disabled={busy} onClick={() => remove(newest)}>{g.qty > 1 ? 'Remove one' : 'Remove'}</button>}
               </span>
             </motion.div>
           )
@@ -364,10 +386,10 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
       </AnimatePresence>
     </section>}
 
-    {(live || closed) && byPerson.length > 0 && <section className="paper stack" aria-label="Bill">
-      <div className="between"><h2>The bill</h2><span className="price" style={{ fontSize: '1.3rem' }}>{rupees(total)}</span></div>
-      {byPerson.map(({ m, total: t }) => <div key={m.id} className="between"><span>{m.user_id && m.id === me?.id ? 'You' : m.name}</span><span className="price">{rupees(t)}</span></div>)}
-      <p className="muted" style={{ fontSize: '0.88rem' }}>An estimate from what each person ordered. The brewery's bill is final. Pay at the counter.</p>
+    {(live || closed) && byPerson.length > 0 && <section className="panel stack" aria-label="Bill" style={{ gap: 0 }}>
+      <div className="between" style={{ paddingBottom: 10 }}><h2 className="h-sec">The bill</h2><span className="bill-total"><CountUp value={total} format={rupees} /></span></div>
+      {byPerson.map(({ m, total: t }) => { const isMe = !!m.user_id && m.id === me?.id; return <div key={m.id} className={`bill-row${isMe ? ' me' : ''}`}><span>{isMe ? 'You' : m.name}</span><span className="price"><CountUp value={t} format={rupees} /></span></div> })}
+      <p className="muted small" style={{ paddingTop: 10 }}>An estimate from what each person ordered. The brewery's bill is final. Pay at the counter.</p>
     </section>}
 
     {closed && <Link to="/passport" className="btn btn-primary btn-block">See your passport</Link>}
@@ -376,7 +398,7 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
       <p className="muted" style={{ marginBottom: 10 }}>{d.crew.length > 1 ? `For the table, from ${d.crew.length} taste cards` : 'For you, from your taste card'}</p>
       {canDrink && crewPicks.beer.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} {...rowProps(p.item)} />)}
       {crewPicks.food.map((p) => <ItemRow key={p.item.id} item={p.item} why={p.reason} {...rowProps(p.item)} />)}
-      <h3 style={{ marginTop: 22 }}>Everything else</h3>
+      <h3 className="more">Everything else</h3>
       {winnerMenu.filter((i) => !profile || allowed(i, profile)).filter((i) => ![...crewPicks.beer, ...crewPicks.food].some((p) => p.item.id === i.id))
         .map((i) => <ItemRow key={i.id} item={i} {...rowProps(i)} />)}
     </Sheet>
@@ -384,10 +406,13 @@ function TablePass({ d, me, isHost, winnerMenu, item, toast, reload }: { d: Data
 }
 
 /* When a stamp lands for this brewery while you're on the night page, it thunks onto the screen. */
-function StampWatcher({ stamps, uid, nightId }: { stamps: Stamp[]; uid: string | null; nightId: string }) {
+function StampWatcher({ stamps, uid, nightId, demo }: { stamps: Stamp[]; uid: string | null; nightId: string; demo?: Stamp }) {
   const { brewery } = useApp()
   const seen = useRef<Set<string> | null>(null)
   const [fresh, setFresh] = useState<Stamp | null>(null)
+  const demoId = demo?.id
+  const demoRef = useRef(demo)
+  useEffect(() => { if (!demoId) return; const t = window.setTimeout(() => setFresh(demoRef.current ?? null), 500); return () => window.clearTimeout(t) }, [demoId])
   useEffect(() => {
     // Only a stamp for THIS night that wasn't there when the page opened counts as "just landed".
     const mine = stamps.filter((s) => s.user_id === uid && s.night_id === nightId)
@@ -401,11 +426,11 @@ function StampWatcher({ stamps, uid, nightId }: { stamps: Stamp[]; uid: string |
     <AnimatePresence>
       {fresh && b && (
         <motion.div className="scrim" style={{ display: 'grid', placeItems: 'center', zIndex: 110 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setFresh(null)}>
-          <div className="paper stack" style={{ alignItems: 'center', textAlign: 'center', width: 'min(340px, 86vw)', padding: 28 }} onClick={(e) => e.stopPropagation()}>
+          <div className="panel stamp-card" onClick={(e) => e.stopPropagation()}>
             <InkStamp b={b} date={fresh.stamp_date} kind={fresh.kind} fresh size={170} />
             <h2>Stamp collected</h2>
             <p className="muted">{fresh.kind === 'first' ? `Your first visit to ${b.name}.` : `${b.name}, again.`} Your whole crew got one too.</p>
-            <Link className="btn btn-dark btn-block" to="/passport">Open my passport</Link>
+            <Link className="btn btn-primary btn-block" to="/passport">Open my passport</Link>
             <button className="linkbtn" onClick={() => setFresh(null)}>Back to the table</button>
           </div>
         </motion.div>
