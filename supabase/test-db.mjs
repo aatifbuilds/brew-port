@@ -1,0 +1,121 @@
+// Runs schema.sql + seed.sql in an in-memory Postgres (PGlite) with stand-ins for Supabase's auth
+// schema and roles, then walks the whole demo path as different users and checks the security rules.
+// Run: npm run test:db
+import { PGlite } from '@electric-sql/pglite'
+import { readFileSync } from 'node:fs'
+
+const db = new PGlite()
+const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8')
+let failures = 0
+const ok = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); if (!cond) failures++ }
+
+await db.exec(`
+  create schema auth;
+  create table auth.users (id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create role anon nologin; create role authenticated nologin;
+  grant usage on schema public to anon, authenticated;
+  grant usage on schema auth to anon, authenticated;
+  grant execute on function auth.uid() to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant all on functions to anon, authenticated;
+  create publication supabase_realtime;
+`)
+const schema = read('./schema.sql').replace('create extension if not exists pgcrypto;', '')
+await db.exec(schema)
+await db.exec(schema) // must be safe to run twice
+await db.exec(read('./seed.sql'))
+await db.exec(read('./seed.sql'))
+ok(true, 'schema and seed run twice without errors')
+
+const H = '11111111-1111-1111-1111-111111111111', F = '22222222-2222-2222-2222-222222222222'
+const S = '33333333-3333-3333-3333-333333333333', X = '44444444-4444-4444-4444-444444444444'
+await db.exec(`insert into auth.users values ('${H}'),('${F}'),('${S}'),('${X}')`)
+
+async function as(uid, sql, params = []) {
+  await db.exec(`reset role; select set_config('test.uid', '${uid}', false); set role authenticated;`)
+  try { return await db.query(sql, params) } finally { await db.exec('reset role') }
+}
+async function fails(uid, sql, params = []) {
+  try { await as(uid, sql, params); return false } catch { return true }
+}
+
+const cat = await as(X, `select count(*)::int n from menu_items`)
+ok(cat.rows[0].n === 108, `catalogue readable (${cat.rows[0].n} menu items)`)
+
+await as(H, `insert into profiles (id,name,fruity,sour,bitter,roasty,diet) values ($1,'Asha',5,3,1,0,'veg')`, [H])
+await as(F, `insert into profiles (id,name,fruity,sour,bitter,roasty,diet,allergies) values ($1,'Neel',2,1,3,4,'nonveg','{nuts}')`, [F])
+ok(await fails(F, `insert into profiles (id,name) values ($1,'Fake')`, [H]), 'cannot create a profile for someone else')
+
+const night = (await as(H, `select create_night('Asha''s Friday crew', current_date, '8:30 PM', 8, array['copperline','hopshed','kettle-kiln']) id`)).rows[0].id
+ok(!!night, 'host creates a night')
+ok((await as(F, `select * from nights where id = $1`, [night])).rows.length === 0, 'a stranger cannot read the night before joining')
+const prev = (await as(F, `select * from night_preview($1)`, [night])).rows[0]
+ok(prev.host_name === 'Asha' && prev.members === 1, 'link preview shows host and crew size')
+await as(F, `select join_night($1)`, [night])
+await as(F, `select cast_vote($1,'hopshed')`, [night])
+await as(F, `select cast_vote($1,'copperline')`, [night]) // changes their vote
+ok(await fails(F, `select cast_vote($1,'saltmarsh')`, [night]), 'cannot vote for a brewery off the shortlist')
+ok(await fails(F, `insert into votes (night_id, member_id, brewery_id) select $1, id, 'hopshed' from night_members where night_id = $1`, [night]), 'cannot write votes directly')
+await as(H, `select cast_vote($1,'copperline')`, [night])
+ok(await fails(F, `select demo_fill($1)`, [night]), 'only the host can fill demo friends')
+await as(H, `select demo_fill($1)`, [night])
+const votes = (await as(F, `select brewery_id, count(*)::int n from votes where night_id = $1 group by 1 order by 2 desc`, [night])).rows
+ok(votes.reduce((a, r) => a + r.n, 0) === 6, `6 votes in (${JSON.stringify(votes)})`)
+ok((await as(F, `select name from profiles where id = $1`, [H])).rows.length === 1, 'crew members can see each other\'s taste')
+ok((await as(X, `select name from profiles where id = $1`, [H])).rows.length === 0, 'strangers cannot see profiles')
+
+ok(await fails(F, `select close_vote($1)`, [night]), 'only the host closes the vote')
+const winner = (await as(H, `select close_vote($1) w`, [night])).rows[0].w
+ok(winner === 'copperline', `winner is ${winner}`)
+ok(await fails(F, `select cast_vote($1,'hopshed')`, [night]), 'no voting after close')
+const booking = (await as(H, `select request_booking($1,'indoor','none') id`, [night])).rows[0].id
+const bk = (await as(F, `select * from bookings where id = $1`, [booking])).rows[0]
+ok(bk.status === 'requested' && bk.party_size === 8, `booking requested, taste "${bk.taste}", mix ${JSON.stringify(bk.taste_mix)}`)
+
+await as(F, `select add_order($1,'copperline-f3',1)`, [booking])
+await as(H, `select add_order($1,'copperline-f2',2)`, [booking])
+ok(await fails(X, `select add_order($1,'copperline-f2',1)`, [booking]), 'a stranger cannot add to the pass')
+ok(await fails(F, `select add_order($1,'hopshed-f1',1)`, [booking]), 'cannot order from another brewery\'s menu')
+const pre = (await as(F, `select status, round from order_lines where booking_id = $1`, [booking])).rows
+ok(pre.length === 2 && pre.every((r) => r.status === 'pre'), 'pre-order lines saved')
+
+ok(!(await as(S, `select console_unlock('copperline','change-me') u`)).rows[0].u, 'default PIN never unlocks the console')
+await db.exec(`update app_config set staff_pin = '4321'`)
+ok(!(await as(S, `select console_unlock('copperline','0000') u`)).rows[0].u, 'wrong PIN refused')
+ok((await as(S, `select console_unlock('copperline','4321') u`)).rows[0].u, 'right PIN unlocks the console')
+ok(await fails(S, `select staff_pin from app_config`), 'nobody can read the PIN through the API')
+const consoleRows = (await as(S, `select count(*)::int n from bookings where brewery_id = 'copperline'`)).rows[0].n
+ok(consoleRows === 6, `console sees its 6 bookings (5 sample + the crew)`)
+ok((await as(S, `select count(*)::int n from bookings where brewery_id = 'hopshed'`)).rows[0].n === 0, 'console cannot see another brewery')
+ok(await fails(F, `select staff_set_booking($1,'seated')`, [booking]), 'a guest cannot seat themselves')
+
+await as(S, `select staff_set_booking($1,'confirmed')`, [booking])
+await as(S, `select staff_set_booking($1,'seated')`, [booking])
+const sent = (await as(F, `select status from order_lines where booking_id = $1`, [booking])).rows
+ok(sent.every((r) => r.status === 'sent'), 'seating sends the pre-order to the bar')
+ok((await as(F, `select status from nights where id = $1`, [night])).rows[0].status === 'live', 'night goes live')
+await as(F, `select add_order($1,'copperline-b1',1)`, [booking])
+const line = (await as(F, `select id, status, round from order_lines where booking_id = $1 and item_id = 'copperline-b1'`, [booking])).rows[0]
+ok(line.status === 'sent' && line.round >= 1, 'an order at the table goes straight to the bar')
+ok(await fails(F, `update order_lines set status = 'served' where id = $1`, [line.id]), 'a guest cannot mark their own order served')
+
+await as(S, `select staff_set_line($1,'preparing')`, [line.id])
+await as(S, `select staff_set_line($1,'served')`, [line.id])
+const hs = (await as(H, `select * from stamps`)).rows, fs = (await as(F, `select * from stamps`)).rows
+ok(hs.length === 1 && fs.length === 1 && hs[0].kind === 'first', 'serving stamps every signed-in crew member (first visit)')
+ok((await as(F, `select * from stamps where user_id = $1`, [H])).rows.length === 0, 'stamps are private')
+await as(S, `select staff_set_line(id,'served') from order_lines where booking_id = $1 and status <> 'served'`, [booking])
+ok((await as(H, `select count(*)::int n from stamps`)).rows[0].n === 1, 'one stamp per brewery per day, however many orders')
+
+// under-age / no-alcohol guard
+await as(X, `insert into profiles (id,name,adult) values ($1,'Teen',false)`, [X])
+await as(X, `select join_night($1)`, [night])
+ok(await fails(X, `select add_order($1,'copperline-b2',1)`, [booking]), 'under-age guest cannot order beer')
+ok(!(await fails(X, `select add_order($1,'copperline-s1',1)`, [booking])), 'under-age guest can order a soft drink')
+
+await as(S, `select staff_set_booking($1,'closed')`, [booking])
+ok((await as(H, `select status from nights where id = $1`, [night])).rows[0].status === 'done', 'closing the table ends the night')
+
+console.log(failures ? `\n${failures} FAILED` : '\nALL PASS')
+process.exit(failures ? 1 : 0)
