@@ -49,7 +49,7 @@ export default function Discover() {
         {list.length === 0 && <p className="empty">No brewery fits all of those. Try fewer filters.</p>}
         {list.map(({ b, fit }, i) => (
           <Link key={b.id} to={`/b/${b.id}`} className="card-link">
-            <article className="panel card stack" style={{ gap: 12 }}>
+            <div className="panel card stack" style={{ gap: 12 }}>
               <div className="card-head">
                 <Label b={b} size={56} decorative />
                 <div className="stack" style={{ gap: 2, minWidth: 0 }}>
@@ -62,7 +62,7 @@ export default function Discover() {
                 <span className={`fit${fit >= 85 ? ' high' : ''}`}>{fit >= 85 ? 'Matches your taste' : fit >= 70 ? 'Some beers you’d like' : 'Something different'}</span>
               </div>}
               {b.tonight && <p className="tonight"><span className="dot" aria-hidden="true" />Tonight: {b.tonight}</p>}
-            </article>
+            </div>
           </Link>
         ))}
       </div>
