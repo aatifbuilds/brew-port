@@ -1,6 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
 import { Spinner } from '../components/craft'
 import { useApp } from '../lib/app'
 import { useLive } from '../lib/live'
@@ -17,6 +16,7 @@ export default function Console() {
   const { breweries, uid, brewery } = useApp()
   const [bid, setBid] = useState(() => localStorage.getItem('bp-console') ?? 'copperline')
   const [pin, setPin] = useState('')
+  useEffect(() => { const t = document.title; document.title = 'Brew Port for breweries · Staff'; return () => { document.title = t } }, [])
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const { data: staffOf, reload: reloadStaff } = useLive(async () => {
@@ -116,9 +116,6 @@ function Tonight({ bid, staffOf, onSwitch }: { bid: string; staffOf: string[]; o
           <button type="button" className={`navitem${view === 'upcoming' ? ' on' : ''}`} aria-current={view === 'upcoming' ? 'page' : undefined} onClick={() => { setView('upcoming'); setSel(null) }}>Upcoming{pending > 0 && <span className="callbadge">{pending} new</span>}</button>
         </div>
         {staffOf.length > 1 && <select className="input" style={{ marginTop: 16 }} value={bid} onChange={(e) => onSwitch(e.target.value)} aria-label="Switch brewery">{staffOf.map((s) => <option key={s} value={s}>{brewery(s)?.name}</option>)}</select>}
-        <div style={{ marginTop: 'auto' }} className="stack">
-          <Link to="/" className="muted" style={{ fontSize: '0.9rem' }}>Open the guest app</Link>
-        </div>
       </aside>
       <main>
         <div className="between" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>

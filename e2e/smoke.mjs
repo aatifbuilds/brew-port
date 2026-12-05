@@ -3,7 +3,7 @@
 import { chromium, webkit, BASE } from './pw.mjs'
 import { homedir } from 'node:os'
 import { existsSync } from 'node:fs'
-const routes = ['', 'join', 'discover', 'b/saltmarsh', 'passport', 'events', 'me', 'console']
+const routes = ['', 'join', 'discover', 'b/saltmarsh', 'passport', 'events', 'me', 'staff']
 const wkPath = `${homedir()}/Library/Caches/ms-playwright/webkit-2386/pw_run.sh`
 const engines = [['chromium', () => chromium.launch()], ['webkit', () => webkit.launch(existsSync(wkPath) ? { executablePath: wkPath } : {})]]
 let fails = 0

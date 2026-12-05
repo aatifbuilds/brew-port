@@ -132,7 +132,6 @@ export function Home() {
         {profile ? <Link className="btn btn-primary btn-block" to="/plan/new">Start a night</Link>
           : <Link className="btn btn-primary btn-block" to="/join">Make my taste card</Link>}
         <Link className="btn btn-ghost btn-block" to="/discover">Browse breweries</Link>
-        <Link className="linkbtn" style={{ alignSelf: 'center', color: 'var(--muted)', fontWeight: 600 }} to="/console">Brewery staff? Open the console</Link>
       </div>
     </Screen>
   )

@@ -60,8 +60,7 @@ export default function Night() {
 
   // Not a member yet: show who invited you, then join.
   useEffect(() => {
-    if (data && !data.night && !UUID.test(id)) { setPreview(null); return }
-    if (data && !data.night) rpc<typeof preview[]>('night_preview', { p_night: id }).then((r) => setPreview((r as never[])[0] ?? null)).catch(() => setPreview(null))
+    if (data && !data.night && UUID.test(id)) rpc<typeof preview[]>('night_preview', { p_night: id }).then((r) => setPreview((r as never[])[0] ?? null)).catch(() => setPreview(null))
   }, [data, id])
 
   async function join() {
@@ -74,8 +73,8 @@ export default function Night() {
   if (!data) return <Screen><TopBar /><Spinner /></Screen>
 
   if (!data.night) {
+    if (preview === null || !UUID.test(id)) return <Screen><TopBar /><h1>This night doesn't exist.</h1><p className="lead">The link may be cut off. Ask for it again on WhatsApp.</p><Link className="btn btn-ghost" to="/plan">Start your own night</Link></Screen>
     if (preview === undefined) return <Screen><TopBar /><Spinner /></Screen>
-    if (preview === null) return <Screen><TopBar /><h1>This night doesn't exist.</h1><p className="lead">The link may be cut off. Ask for it again on WhatsApp.</p><Link className="btn btn-ghost" to="/plan">Start your own night</Link></Screen>
     if (preview.status === 'done') return <Screen tabs={false}><TopBar right="Opened from a link" /><h1>{preview.title}</h1><p className="lead">This night has ended. {preview.host_name}'s crew has closed the table.</p><Link className="btn btn-primary btn-block" to="/plan">Start your own night</Link></Screen>
     return (
       <Screen tabs={false}>

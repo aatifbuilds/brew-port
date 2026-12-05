@@ -3,7 +3,7 @@ import { chromium, BASE } from './pw.mjs'
 const [group, act] = process.argv.slice(2)
 const browser = await chromium.launch()
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: '.e2e/staff.json' })).newPage()
-await page.goto(BASE + '#/console')
+await page.goto(BASE + '#/staff')
 await page.getByRole('heading', { name: /Tonight,/ }).waitFor()
 const row = page.locator('tr', { hasText: group }).last()
 await row.waitFor()

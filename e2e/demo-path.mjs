@@ -120,7 +120,7 @@ try {
 
   // ---------- Staff console ----------
   const staff = await open('staff', { viewport: { width: 1440, height: 900 }, storageState: '.e2e/staff.json' })
-  await staff.goto(BASE + '#/console')
+  await staff.goto(BASE + '#/staff')
   await staff.getByRole('heading', { name: /Tonight,/ }).waitFor()
   const row = staff.locator('tr', { hasText: "Asha's crew" }).last()
   await row.waitFor()

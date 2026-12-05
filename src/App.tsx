@@ -48,7 +48,8 @@ function Gate() {
       <Route path="/passport" element={<Passport />} />
       <Route path="/events" element={<Events />} />
       <Route path="/me" element={<Profile />} />
-      <Route path="/console" element={<Console />} />
+      <Route path="/staff" element={<Console />} />
+      <Route path="/console" element={<Navigate to="/staff" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
