@@ -32,3 +32,4 @@ dist-ssr
 shots/
 .e2e/
 docs/plan.md
+.vercel
