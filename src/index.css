@@ -465,3 +465,29 @@ h1.h1-sub { font-size: 1.5625rem; line-height: 1.04; letter-spacing: -0.02em; }
 .b-hero p { opacity: 0.9; }
 .b-meta { font-size: 0.875rem; font-weight: 600; opacity: 0.85; }
 .b-tonight { font-weight: 600; font-size: 0.875rem; background: rgb(0 0 0 / 0.25); border-radius: 99px; padding: 4px 12px; margin-top: 4px; }
+
+/* ---------- Plan a night ---------- */
+.stack-xs { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.nights, .picks { padding: 4px 16px; }
+.picks { padding: 4px 14px; }
+.clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.night-row, .pick { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; padding: 14px 0; }
+.night-row + .night-row, .pick + .pick { border-top: 1px solid var(--line); }
+.night-row .status { margin-top: 4px; }
+.label-tbd { width: 56px; height: 56px; border-radius: 14px; box-shadow: inset 0 0 0 2px var(--line); display: grid; place-items: center;
+  font-family: var(--display); font-weight: 900; font-size: 1.375rem; color: var(--muted); }
+.sk-label { width: 56px; height: 56px; border-radius: 14px; }
+.sk-line.short { width: 32%; }
+.pick { grid-template-columns: 48px 1fr 36px; gap: 12px; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer;
+  position: relative; transition: transform 300ms var(--spring); }
+.pick:active { transform: scale(0.98); }
+.pick .nm { font-weight: 600; line-height: 22px; }
+.pick[aria-pressed='true']::before { content: ''; position: absolute; left: -14px; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--cobalt-text); }
+.rank { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 900; font-size: 0.9375rem;
+  color: var(--cobalt-text); box-shadow: inset 0 0 0 1.5px var(--cobalt-text); transition: background 200ms var(--out), transform 300ms var(--spring); }
+.rank svg { width: 14px; height: 14px; }
+.rank.on { background: var(--cobalt); color: var(--on-cobalt); box-shadow: none; }
+.size-stepper { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; background: var(--surface); border-radius: var(--radius-l); padding: 8px; }
+.size-stepper .add { min-width: 52px; min-height: 52px; font-size: 1.5rem; line-height: 1; }
+.size-count { text-align: center; font-family: var(--display); font-weight: 900; font-size: 2rem; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.sticky-cta { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 84px); z-index: 5; box-shadow: var(--glow), 0 -16px 20px 2px var(--bg); }
