@@ -50,7 +50,7 @@ export default function Brewery() {
       <TopBar right={<button className="linkbtn" onClick={() => ((window.history.state?.idx ?? 0) > 0 ? nav(-1) : nav('/discover'))}>Back</button>} />
       <header style={{ background: b.brand.bg, color: b.brand.ink, borderRadius: 'var(--radius-l)', padding: 20, display: 'grid', gridTemplateColumns: '1fr auto', gap: 16, alignItems: 'end', position: 'relative', overflow: 'hidden' }}>
         <div className="stack" style={{ gap: 8 }}>
-          <h1 style={{ fontSize: '2.7rem' }}>{b.name}</h1>
+          <h1 style={{ fontSize: '1.75rem', lineHeight: 1.05 }}>{b.name}</h1>
           <p style={{ opacity: 0.9 }}>{b.tagline}</p>
           <p style={{ opacity: 0.85, fontSize: '0.92rem', fontWeight: 600 }}>{b.area} · {b.hours} · <span style={{ whiteSpace: 'nowrap' }}>{'₹'.repeat(b.price_band)}</span></p>
           {b.tonight && <p style={{ fontWeight: 700, fontSize: '0.92rem', background: 'rgba(0,0,0,0.25)', borderRadius: 99, padding: '4px 12px', alignSelf: 'flex-start' }}>Tonight: {b.tonight}</p>}

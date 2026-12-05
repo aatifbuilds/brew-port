@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { SCALES, type Brand, type Brewery, type Scale } from '../lib/types'
 
 /* A generated craft-beer label for each brewery: its own colours, a printed pattern, its mark. */
@@ -42,8 +42,8 @@ export function Label({ b, size = 96, className = 'label-art' }: { b: Brewery; s
         <Motif brand={b.brand} w={w} h={h} />
         <rect x="9" y="9" width={w - 18} height={h - 18} rx="10" fill="none" stroke={b.brand.ink} strokeWidth="2" opacity="0.8" />
         <circle cx={w / 2} cy={h / 2} r="30" fill={b.brand.bg} stroke={b.brand.ink} strokeWidth="2.5" />
-        <text x={w / 2} y={h / 2 + (b.brand.mark.length > 2 ? 8 : 10)} textAnchor="middle" fontFamily="Big Shoulders Display, Impact, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 22 : 28} fill={b.brand.ink}>{b.brand.mark}</text>
-        <text x={w / 2} y={h - 16} textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontWeight="800" fontSize="9" letterSpacing="2" fill={b.brand.ink}>BLR</text>
+        <text x={w / 2} y={h / 2 + (b.brand.mark.length > 2 ? 8 : 10)} textAnchor="middle" fontFamily="Unbounded, Arial Black, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 22 : 28} fill={b.brand.ink}>{b.brand.mark}</text>
+        <text x={w / 2} y={h - 16} textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="9" letterSpacing="2" fill={b.brand.ink}>BLR</text>
       </svg>
     </div>
   )
@@ -51,19 +51,25 @@ export function Label({ b, size = 96, className = 'label-art' }: { b: Brewery; s
 
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)
 
-/* An ink stamp: double ring, the brewery name around the edge, its mark and the date. */
+/* An ink stamp: double ring, the brewery name around the edge, its mark and the date.
+   A fresh stamp lands like a club hand-stamp: from 1.8x, blurred and tilted, down to the page with a cobalt glow that settles. */
+const OUT = [0.16, 1, 0.3, 1] as const
 export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104 }: { b: Brewery; date: string; kind?: string; fresh?: boolean; size?: number }) {
+  const reduce = useReducedMotion()
   const rot = (hash(b.id + date) % 14) - 7
-  const ink = kind === 'first' ? 'var(--burgundy)' : 'var(--amber-ink)'
+  const ink = kind === 'first' ? 'var(--lime-text)' : 'var(--cobalt-text)'
   const id = `arc-${b.id}-${date}`
   const d = new Date(date + 'T12:00:00')
   const label = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }).toUpperCase()
   const name = b.name.replace(' Brewery', '').replace(' Brewing', '').toUpperCase()
+  const land = fresh && !reduce
   return (
     <motion.div
-      initial={fresh ? { scale: 1.9, opacity: 0, rotate: rot - 14 } : false}
-      animate={{ scale: 1, opacity: 1, rotate: rot }}
-      transition={fresh ? { type: 'spring', stiffness: 520, damping: 22, mass: 0.9 } : { duration: 0 }}
+      initial={land ? { scale: 1.8, opacity: 0, rotate: rot - 2, filter: 'blur(8px) drop-shadow(0 0 0px rgb(58 61 255 / 0))' } : fresh ? { opacity: 0, rotate: rot } : false}
+      animate={land
+        ? { scale: 1, opacity: 1, rotate: rot, filter: ['blur(8px) drop-shadow(0 0 0px rgb(58 61 255 / 0))', 'blur(0px) drop-shadow(0 0 18px rgb(58 61 255 / 0.75))', 'blur(0px) drop-shadow(0 0 4px rgb(58 61 255 / 0.25))'] }
+        : { scale: 1, opacity: 1, rotate: rot }}
+      transition={land ? { duration: 0.8, ease: OUT, filter: { duration: 1.6, times: [0, 0.4, 1], ease: OUT } } : fresh ? { duration: 0.15 } : { duration: 0 }}
       style={{ width: size, height: size, color: ink }}
       role="img"
       aria-label={`${b.name} stamp, ${label}${kind === 'first' ? ', first visit' : ''}`}
@@ -72,12 +78,12 @@ export function InkStamp({ b, date, kind = 'visit', fresh = false, size = 104 }:
         <defs><path id={id} d="M60 101 A41 41 0 1 1 60 19 A41 41 0 1 1 60 101" /></defs>
         <circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" strokeWidth="3.5" />
         <circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" strokeWidth="2" />
-        <text fontFamily="Hanken Grotesk, sans-serif" fontWeight="800" fontSize="9.5" letterSpacing="1.6" fill="currentColor">
+        <text fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="9.5" letterSpacing="1.6" fill="currentColor">
           <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{`${name} · ${b.area.toUpperCase()}`}</textPath>
         </text>
-        <text x="60" y="63" textAnchor="middle" fontFamily="Big Shoulders Display, Impact, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 19 : 25} fill="currentColor">{b.brand.mark}</text>
-        <text x="60" y="78" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontWeight="800" fontSize="7.5" letterSpacing="0.6" fill="currentColor">{label}</text>
-        {kind === 'first' && <text x="60" y="38" textAnchor="middle" fontFamily="Hanken Grotesk, sans-serif" fontWeight="800" fontSize="6.5" letterSpacing="1.2" fill="currentColor">FIRST</text>}
+        <text x="60" y="63" textAnchor="middle" fontFamily="Unbounded, Arial Black, sans-serif" fontWeight="900" fontSize={b.brand.mark.length > 2 ? 19 : 25} fill="currentColor">{b.brand.mark}</text>
+        <text x="60" y="78" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="7.5" letterSpacing="0.6" fill="currentColor">{label}</text>
+        {kind === 'first' && <text x="60" y="38" textAnchor="middle" fontFamily="Instrument Sans, sans-serif" fontWeight="800" fontSize="6.5" letterSpacing="1.2" fill="currentColor">FIRST</text>}
       </svg>
     </motion.div>
   )
@@ -105,7 +111,7 @@ export function TasteBars({ t, animate = true }: { t: Record<Scale, number>; ani
         <div className="bar" key={k}>
           <div className="between"><span style={{ textTransform: 'capitalize' }}>{k}</span><span className="muted">{LEVEL[Math.round(t[k])]}</span></div>
           <div className="track">
-            <motion.div className="fill" initial={animate ? { scaleX: 0 } : false} animate={{ scaleX: Math.max(0.06, t[k] / 5) }} transition={{ duration: 0.7, ease: [0.23, 1, 0.32, 1] }} />
+            <motion.div className="fill" initial={animate ? { scaleX: 0 } : false} animate={{ scaleX: Math.max(0.06, t[k] / 5) }} transition={{ duration: 0.6, ease: OUT }} />
           </div>
         </div>
       ))}

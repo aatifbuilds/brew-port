@@ -24,7 +24,7 @@ export function Screen({ children, tabs = true }: { children: ReactNode; tabs?: 
   const { toastMsg } = useApp()
   return (
     <div className="app">
-      <motion.main className="screen" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}>
+      <motion.main className="screen" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
         {children}
       </motion.main>
       {tabs && <Tabs />}
@@ -32,7 +32,7 @@ export function Screen({ children, tabs = true }: { children: ReactNode; tabs?: 
         {toastMsg && (
           <motion.div className="toast" role="status" key={toastMsg}
             initial={{ opacity: 0, y: 12, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 8, x: '-50%' }}
-            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}>
+            transition={{ type: 'spring', stiffness: 420, damping: 32 }}>
             {toastMsg}
           </motion.div>
         )}
@@ -50,7 +50,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
           <motion.div
             className="sheet paper" role="dialog" aria-modal="true" aria-label={title}
             initial={{ y: '100%', x: '-50%' }} animate={{ y: 0, x: '-50%' }} exit={{ y: '100%', x: '-50%' }}
-            transition={{ type: 'spring', stiffness: 420, damping: 40 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 34 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => { if (info.offset.y > 120 || info.velocity.y > 600) onClose() }}
           >
