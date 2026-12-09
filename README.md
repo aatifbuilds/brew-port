@@ -27,3 +27,6 @@ charged.**
 - `npm run test:db`: the schema, seed and the whole demo path in an in-memory Postgres, including the
   security rules (strangers, under-age guests, staff-only actions).
 - `e2e/`: a three-phone browser run of the full demo path against a live project.
+
+## License
+MIT. See [LICENSE](LICENSE).
